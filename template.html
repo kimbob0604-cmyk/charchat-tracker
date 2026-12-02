@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>캐릭터챗 트래커</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#191f28;--sub:#4e5968;--muted:#8b95a1;--line:#e9ebee;--chip:#f2f4f6;--chip-on:#fff;--up:#d6453d;--down:#3a6fd8;--accent:#3182f6;--hover:#f7f8fa;--head-bg:rgba(255,255,255,.86);--shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.05);--grid:#eef0f3;
+--c1:#3182f6;--c2:#f59e0b;--c3:#14a39a;--c4:#9b6bd3;--c5:#d6453d;--c6:#8b95a1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101216;--card:#191c22;--text:#e8eaed;--sub:#b0b8c1;--muted:#7d8590;--line:#2a2e36;--chip:#242832;--chip-on:#343a46;--up:#ff7a72;--down:#6f9bff;--accent:#4b93ff;--hover:#20242c;--head-bg:rgba(25,28,34,.86);--shadow:none;--grid:#242832;--c1:#4b93ff;--c2:#f5b342;--c3:#2fc4b8;--c4:#b48ae8;--c5:#ff7a72;--c6:#7d8590;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101216;--card:#191c22;--text:#e8eaed;--sub:#b0b8c1;--muted:#7d8590;--line:#2a2e36;--chip:#242832;--chip-on:#343a46;--up:#ff7a72;--down:#6f9bff;--accent:#4b93ff;--hover:#20242c;--head-bg:rgba(25,28,34,.86);--shadow:none;--grid:#242832;--c1:#4b93ff;--c2:#f5b342;--c3:#2fc4b8;--c4:#b48ae8;--c5:#ff7a72;--c6:#7d8590;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+a{color:inherit}button,select,input{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:20px;padding:10px 32px;background:var(--head-bg);border-bottom:1px solid var(--line);-webkit-backdrop-filter:saturate(1.6) blur(12px);backdrop-filter:saturate(1.6) blur(12px)}
+.brand{font-weight:800;font-size:16px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.brand::before{content:"";width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--up),#f59e0b 55%,var(--accent))}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{padding:6px 12px;border-radius:999px;white-space:nowrap;color:var(--sub);text-decoration:none;cursor:pointer;border:0;background:none;min-height:34px}
+.tab:hover{background:var(--chip);color:var(--text)}.tab.on{background:var(--text);color:var(--card);font-weight:600}
+.top-right{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;white-space:nowrap}
+.icon-btn{background:var(--card);border:1px solid var(--line);border-radius:8px;width:34px;height:34px;cursor:pointer}
+main{max-width:1240px;margin:0 auto;padding:18px 32px 40px}
+.page{display:none}.page.on{display:block}
+.page-head{margin:6px 2px 14px}.page-head h1{margin:0 0 2px;font-size:22px;font-weight:800;letter-spacing:-.03em}.page-head p{margin:0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px 20px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:16px;font-weight:700}.cap{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);cursor:pointer;text-align:left}
+.kpi:hover{background:var(--hover)}.kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:22px;font-weight:800;letter-spacing:-.02em}.kpi .s{font-size:12px;color:var(--sub)}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;cursor:pointer;color:var(--sub);white-space:nowrap;min-height:32px}
+.seg button.on{background:var(--chip-on);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.dir{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 12px;cursor:pointer;min-height:34px;font-weight:600}
+.lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
+.wc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;text-decoration:none;color:inherit}
+.wc:hover{border-color:var(--sub)}
+.wc .im{position:relative;aspect-ratio:3/4;background:var(--chip);overflow:hidden}
+.wc .im img{width:100%;height:100%;object-fit:cover;display:block}
+.wc .rk{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.72);color:#fff;font-weight:800;font-size:13px;border-radius:8px;padding:2px 8px}
+.wc .ch{position:absolute;right:8px;top:8px;font-size:11px;font-weight:700;border-radius:8px;padding:2px 6px;background:rgba(255,255,255,.92);color:#191f28}
+.wc .bd{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.wc .t{font-weight:700;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.wc .g{font-size:11px;color:var(--muted)}
+.wc .m{display:grid;grid-template-columns:1fr auto;gap:1px 8px;font-size:12px}.wc .m span:nth-child(odd){color:var(--muted)}.wc .m b{text-align:right}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:8px;background:var(--chip);margin-right:4px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;font-weight:600;color:var(--muted);background:var(--hover);border-top:0;cursor:pointer;user-select:none}
+th.on{color:var(--accent)}th.on[data-dir=desc]::after{content:" ▼";font-size:10px}th.on[data-dir=asc]::after{content:" ▲";font-size:10px}
+td.n,th.n{text-align:right}tbody tr:hover{background:var(--hover)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}
+.ch-box{position:relative;height:280px}.ch-box.tall{height:340px}
+.fin-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 14px;margin-bottom:12px}
+.fin-in label{font-size:12px;color:var(--sub);display:flex;flex-direction:column;gap:3px}
+input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:36px;width:100%}
+.ct input{max-width:110px;text-align:right}td.d{color:var(--muted);font-size:12px;white-space:normal;min-width:180px}
+.note{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.bad{background:rgba(214,69,61,.08);border:1px solid rgba(214,69,61,.25)}
+ul.def{margin:0;padding-left:18px}ul.def li{margin:4px 0}
+.grp{display:none}.grp.on{display:block}.bar.sub{position:sticky;top:56px;z-index:5}h2.sec{font-size:15px;margin:18px 2px 8px;color:var(--sub)}
+footer{max-width:1240px;margin:0 auto;padding:0 32px 40px;color:var(--muted);font-size:12px}
+@media (max-width:720px){.top{padding:8px 12px;gap:10px;flex-wrap:wrap}.top-right{display:none}main{padding:12px 12px 32px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}footer{padding:0 12px 32px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">캐릭터챗 트래커</div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="top-right"><span id="stamp"></span><button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button></div>
+</header>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+const D=/*__DATA__*/null;
+const $=s=>document.querySelector(s);
+const nf=(v,d=0)=>v==null||!isFinite(v)?'—':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const sg=(v,d=0)=>v==null||!isFinite(v)?'—':(v>0?'+':'')+nf(v,d);
+const cls=v=>v==null?'':v>0?'up':v<0?'down':'';
+const pct=(v,d=1)=>v==null||!isFinite(v)?'—':(v>0?'+':'')+nf(v,d)+'%';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const PAL=()=>['--c1','--c2','--c3','--c4','--c5','--c6'].map(css);
+const charts={};
+function chart(id,cfg){if(charts[id])charts[id].destroy();const el=document.getElementById(id);if(!el)return;
+  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:css('--sub'),boxWidth:12}}}},cfg.options||{});
+  const sc=cfg.options.scales||{};Object.values(sc).forEach(a=>{a.ticks=Object.assign({color:css('--muted')},a.ticks||{});a.grid=Object.assign({color:css('--grid')},a.grid||{})});
+  charts[id]=new Chart(el,cfg)}
+
+
+
+/* ---------- 정렬 가능한 표 ---------- */
+function table(el,cols,rows,init){let st=Object.assign({k:null,dir:'desc'},init||{});
+  function draw(){let r=rows.slice();if(st.k){const c=cols.find(c=>c.k==st.k);r.sort((a,b)=>{let x=a[st.k],y=b[st.k];if(x==null)return 1;if(y==null)return -1;if(typeof x=='string')return st.dir=='asc'?x.localeCompare(y):y.localeCompare(x);return st.dir=='asc'?x-y:y-x})}
+    el.innerHTML=`<div class="tw"><table><thead><tr>${cols.map(c=>`<th class="${c.n?'n':''} ${st.k==c.k?'on':''}" data-k="${c.k}" data-dir="${st.dir}">${c.l}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${cols.map(c=>`<td class="${c.n?'n':''} ${c.cl?c.cl(x[c.k]):''}">${c.f?c.f(x[c.k],x):esc(x[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    el.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(st.k==k)st.dir=st.dir=='desc'?'asc':'desc';else{st.k=k;st.dir='desc'}draw()})}
+  draw()}
+
+/* ---------- 카드 그리드 + 정렬 토글 ---------- */
+function cardView(host,opt){const st={k:opt.sorts[0][0],dir:opt.sorts[0][2]||'desc',view:'card',q:''};
+  host.innerHTML=`<div class="bar"><span class="lbl">정렬</span><div class="seg" data-r="sort">${opt.sorts.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')}</div>
+   <button class="dir" data-r="dir"></button><div class="seg" data-r="view"><button data-v="card">카드</button><button data-v="table">표</button></div>
+   ${opt.filters?`<div class="seg" data-r="flt">${opt.filters.map(f=>`<button data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div>`:''}
+   <span class="muted" data-r="cnt" style="margin-left:auto"></span></div><div data-r="body"></div>`;
+  const q=s=>host.querySelector(`[data-r="${s}"]`);let flt=null;
+  function draw(){let r=opt.rows.filter(x=>!flt||x.genre==flt||String(x.genre||'').includes(flt));
+    r.sort((a,b)=>{let x=a[st.k],y=b[st.k];if(x==null)return 1;if(y==null)return -1;return st.dir=='asc'?x-y:y-x});
+    q('sort').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k==st.k));
+    q('view').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==st.view));
+    if(q('flt'))q('flt').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f==flt));
+    q('dir').textContent=st.dir=='desc'?'내림차순 ▼':'오름차순 ▲';q('cnt').textContent=r.length+'개';
+    const body=q('body');
+    if(st.view=='card')body.innerHTML=`<div class="grid">${r.map(opt.card).join('')}</div>`;
+    else table(body,opt.cols,r,{k:st.k,dir:st.dir})}
+  q('sort').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(st.k==b.dataset.k)st.dir=st.dir=='desc'?'asc':'desc';else{st.k=b.dataset.k;st.dir=(opt.sorts.find(s=>s[0]==st.k)[2])||'desc'}draw()});
+  q('dir').onclick=()=>{st.dir=st.dir=='desc'?'asc':'desc';draw()};
+  q('view').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.view=b.dataset.v;draw()});
+  if(q('flt'))q('flt').querySelectorAll('button').forEach(b=>b.onclick=()=>{flt=flt==b.dataset.f?null:b.dataset.f;draw()});
+  draw()}
+const img=(src,alt)=>src?`<img src="${esc(src)}" alt="${esc(alt)}" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:'';
+const rkCh=v=>v==null?'':v>0?`<span class="ch" style="color:var(--up)">▲${v}</span>`:v<0?`<span class="ch" style="color:var(--down)">▼${-v}</span>`:`<span class="ch">–</span>`;
+
+
+/* ---------- 일별·주별 흐름 차트 ---------- */
+const kday=iso=>{const d=new Date(iso.length<=10?iso+'T12:00:00+09:00':iso+'+09:00');return d.toISOString().slice(0,10)};
+function dailyFromCum(pts){const o={};const s=pts.filter(p=>p[1]!=null).slice().sort((a,b)=>a[0]<b[0]?-1:1);
+  for(let i=1;i<s.length;i++){const h=(new Date(s[i][0]+'+09:00')-new Date(s[i-1][0]+'+09:00'))/36e5;if(h<6)continue;o[s[i][0].slice(0,10)]=(s[i][1]-s[i-1][1])*24/h}
+  return Object.entries(o).sort()}
+function weekKey(d){const x=new Date(d+'T12:00:00Z');const wd=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-wd);return x.toISOString().slice(0,10)}
+function weekly(daily){const g={};daily.forEach(([d,v])=>{if(v==null)return;const k=weekKey(d);(g[k]=g[k]||[]).push(v)});
+  return Object.entries(g).sort().map(([k,v])=>({k,n:v.length,sum:v.reduce((a,b)=>a+b,0),est:v.reduce((a,b)=>a+b,0)/v.length*7}))}
+function flowCard(host,o){/* o:{title,cap,series:[{label,daily:[[date,v]]}],unit} */
+  const id='fl'+Math.random().toString(36).slice(2,8);let mode=o.mode||'d';
+  host.innerHTML=`<div class="card"><div class="bar" style="box-shadow:none;border:0;padding:0;margin-bottom:6px"><h2 style="margin:0 8px 0 0">${o.title}</h2><div class="seg"><button data-m="d">일별</button><button data-m="w">주별</button></div><span class="muted" id="${id}s" style="margin-left:auto;white-space:normal"></span></div>${o.cap?`<p class="cap">${o.cap}</p>`:''}<div class="ch-box"><canvas id="${id}"></canvas></div></div>`;
+  function draw(){host.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==mode));const P=PAL();const multi=o.series.length>1;
+   const ok=o.series.some(s=>s.daily.length>=1);
+   if(!ok){charts[id]&&charts[id].destroy();$('#'+id+'s').textContent='';host.querySelector('.ch-box').innerHTML=`<p class="cap" style="padding:40px 0;text-align:center">일별 증분은 수집 2일차(24시간 간격 스냅샷)부터 쌓입니다</p><canvas id="${id}" style="display:none"></canvas>`;return}
+   if(mode=='d'){const labels=[...new Set(o.series.flatMap(s=>s.daily.map(x=>x[0])))].sort();
+    const ds=o.series.map((s,j)=>{const m=Object.fromEntries(s.daily);return{type:multi?'line':'bar',label:s.label,data:labels.map(l=>m[l]??null),backgroundColor:P[j]+(multi?'':'cc'),borderColor:P[j],pointRadius:multi?0:2,tension:.25,yAxisID:'y'}});
+    if(!multi){const v=ds[0].data;ds.push({type:'line',label:'7일 이동평균',data:v.map((_,i)=>{const w=v.slice(Math.max(0,i-6),i+1).filter(x=>x!=null);return w.length?w.reduce((a,b)=>a+b,0)/w.length:null}),borderColor:P[4],pointRadius:0,borderWidth:2,yAxisID:'y'})}
+    chart(id,{data:{labels:labels.map(l=>l.slice(5)),datasets:ds},options:{scales:{x:{ticks:{maxTicksLimit:10}},y:{ticks:{callback:v=>nf(v)}}}}});
+    const s0=o.series[0].daily;const last=s0[s0.length-1],prev=s0[s0.length-8]||s0[0];
+    $('#'+id+'s').innerHTML=`${o.series[0].label} 최근 ${last[0].slice(5)} ${nf(last[1])}${o.unit||''}${s0.length>=8?` · 7일 전 대비 <b class="${cls(last[1]-prev[1])}">${pct((last[1]/prev[1]-1)*100)}</b>`:''}`}
+   else{const W=o.series.map(s=>weekly(s.daily));const labels=[...new Set(W.flatMap(w=>w.map(x=>x.k)))].sort();
+    const ds=o.series.map((s,j)=>{const m=Object.fromEntries(W[j].map(x=>[x.k,x]));return{type:'bar',label:s.label,data:labels.map(l=>m[l]?m[l].est:null),backgroundColor:P[j]+'cc',yAxisID:'y'}});
+    const tot=labels.map((l,i)=>ds.reduce((a,d)=>a+(d.data[i]||0),0));const g=tot.map((v,i)=>i?(v/tot[i-1]-1)*100:null);
+    ds.push({type:'line',label:'WoW 성장률(%)',data:g,borderColor:P[4],backgroundColor:P[4],yAxisID:'y1',pointRadius:3});
+    chart(id,{data:{labels:labels.map(l=>l.slice(5)+'주'),datasets:ds},options:{scales:{x:{stacked:multi},y:{stacked:multi,ticks:{callback:v=>nf(v)}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}}}});
+    const L=labels.length-1,w0=W[0];$('#'+id+'s').innerHTML=`최근 주(${labels[L].slice(5)}~${W.every(w=>!w.length||w[w.length-1].n==7)?'':', 부분 주는 7일 환산'}) ${nf(tot[L])}${o.unit||''}${L?` · WoW <b class="${cls(g[L])}">${pct(g[L])}</b>`:''}${L>=4?` · 4주 전 대비 <b class="${cls(tot[L]-tot[L-4])}">${pct((tot[L]/tot[L-4]-1)*100)}</b>`:''}`}}
+  host.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;if(!$('#'+id))host.querySelector('.ch-box').innerHTML=`<canvas id="${id}"></canvas>`;draw()});draw()}
+
+
+const DK=D.k,DE=D.e;
+const RENDER={};
+const tz=DK.teaz;
+const annRev=(daily,won)=>daily*365*won/1e8;
+RENDER.teaz=()=>{const h=$('#p-teaz');
+ h.innerHTML=`<div class="page-head"><h1>AI챗 티즈 (myteaz.io)</h1><p>캐릭터별 누적 메시지(message_count). 수집 시작 ${DK.first.slice(0,10)} · 출시 ${tz.days}일차</p></div>
+ <div class="two"><div id="tzf"></div>
+ <div class="card"><h2>장르별 누적 메시지</h2><p class="cap">로맨스·BL이 86%</p><div class="ch-box"><canvas id="tz2"></canvas></div></div></div>
+ <div id="tzc"></div>`;
+ const pal=PAL();
+ flowCard($('#tzf'),{title:'티즈 메시지 (일별·주별)',unit:'건',cap:`출시 후 ${tz.days}일 평균 하루 ${nf(tz.cum/tz.days)}건 · 상위 캐릭터는 아래 표에서 7일 증분으로 비교`,series:[{label:'전체',daily:dailyFromCum(tz.series)}].concat((tz.top||[]).map(t=>({label:t.name,daily:dailyFromCum(t.series)})))});
+ const g={};tz.chars.forEach(c=>g[c.genre]=(g[c.genre]||0)+c.msgs);const gk=Object.keys(g).sort((a,b)=>g[b]-g[a]);
+ chart('tz2',{type:'doughnut',data:{labels:gk,datasets:[{data:gk.map(k=>g[k]),backgroundColor:pal}]},options:{interaction:{mode:'nearest'},plugins:{legend:{position:'right',labels:{color:css('--sub')}}}}});
+ cardView($('#tzc'),{rows:tz.chars,filters:gk,
+  sorts:[['d1','24h 증분'],['d7','7일 증분'],['avg','공개 후 일평균'],['msgs','누적'],['likes','좋아요'],['lz_rank','원작 레진 순위','asc']],
+  card:c=>`<a class="wc" ${c.url?`href="${esc(c.url)}" target="_blank" rel="noopener"`:''}><div class="im">${img(c.img,c.name)}<span class="rk">${esc(c.name)}</span></div>
+   <div class="bd"><div class="g"><span class="chip">${esc(c.genre)}</span>${c.lz_rank?`<span class="chip">레진 ${c.lz_rank}위</span>`:''}</div><div class="t">${esc(c.work||c.tagline)}</div>
+   <div class="m"><span>누적</span><b>${nf(c.msgs)}</b><span>공개 후 일평균</span><b>${nf(c.avg)}</b><span>24h</span><b class="${cls(c.d1)}">${sg(c.d1)}</b><span>7일</span><b>${sg(c.d7)}</b><span>좋아요</span><b>${nf(c.likes)}</b><span>공개</span><b>${c.pub.slice(5)}</b></div></div></a>`,
+  cols:[{k:'name',l:'캐릭터'},{k:'genre',l:'장르'},{k:'work',l:'원작'},{k:'pub',l:'공개'},{k:'msgs',l:'누적',n:1,f:v=>nf(v)},{k:'avg',l:'일평균',n:1,f:v=>nf(v)},{k:'d1',l:'24h',n:1,f:v=>sg(v),cl:cls},{k:'d7',l:'7일',n:1,f:v=>sg(v)},{k:'likes',l:'좋아요',n:1,f:v=>nf(v)},{k:'lz_rank',l:'레진 순위',n:1,f:v=>v?v+'위':'—'}]})};
+
+function lzPage(key,label,note){const L=DK.lezhin[key];const h=$('#p-'+key);
+ const gs=[...new Set(L.items.map(x=>(x.genre||'').split(',')[0]).filter(Boolean))].slice(0,8);
+ h.innerHTML=`<div class="page-head"><h1>웹툰 ${label} · 레진 실시간 Top${L.items.length}</h1><p>${note}</p></div>
+ <div class="kpis"><div class="kpi"><div class="l">Top100 누적 조회</div><div class="v">${nf(L.series[L.series.length-1][1])}</div><div class="s">스냅샷 ${L.series.length}회</div></div>
+ <div class="kpi"><div class="l">조회 증분(24h)</div><div class="v">${sg(L.dv)}</div><div class="s">공통 작품 기준</div></div>
+ <div class="kpi"><div class="l">구독 증분(24h)</div><div class="v">${sg(L.ds)}</div><div class="s">공통 작품 기준</div></div></div>
+ <div class="two"><div id="fv-${key}"></div><div id="fs-${key}"></div></div><div id="g-${key}"></div>`;
+ flowCard($('#fv-'+key),{title:'Top100 조회 (일별·주별)',unit:'회',cap:'두 스냅샷에 공통으로 있는 작품의 조회 증분, 24h 환산',series:[{label:'조회',daily:L.dv_daily||[]}]});
+ flowCard($('#fs-'+key),{title:'Top100 구독 (일별·주별)',unit:'명',cap:'공통 작품 구독 순증, 24h 환산',series:[{label:'구독',daily:L.ds_daily||[]}]});
+ cardView($('#g-'+key),{rows:L.items,filters:gs,
+  sorts:[['rank','순위','asc'],['dv','24h 조회'],['ds','24h 구독'],['drank','순위 상승'],['views','누적 조회'],['subs','구독']],
+  card:x=>`<a class="wc" ${x.url?`href="${esc(x.url)}" target="_blank" rel="noopener"`:''}><div class="im">${img(x.img,x.title)}<span class="rk">${x.rank}</span>${rkCh(x.drank)}</div>
+   <div class="bd"><div class="t">${esc(x.title)}</div><div class="g">${esc(x.genre)}</div>
+   <div class="m"><span>누적 조회</span><b>${nf(x.views)}</b><span>24h 조회</span><b class="${cls(x.dv)}">${sg(x.dv)}</b><span>구독</span><b>${nf(x.subs)}</b><span>24h 구독</span><b class="${cls(x.ds)}">${sg(x.ds)}</b></div></div></a>`,
+  cols:[{k:'rank',l:'순위',n:1},{k:'title',l:'작품'},{k:'genre',l:'장르'},{k:'views',l:'누적 조회',n:1,f:v=>nf(v)},{k:'dv',l:'24h 조회',n:1,f:v=>sg(v),cl:cls},{k:'subs',l:'구독',n:1,f:v=>nf(v)},{k:'ds',l:'24h 구독',n:1,f:v=>sg(v),cl:cls},{k:'drank',l:'순위 변동',n:1,f:v=>sg(v),cl:cls}]})}
+RENDER.kr=()=>lzPage('kr','KR','국내 웹툰 매출(2025 웹툰 국내 1,204억)의 방향성 지표. 조회는 무료 회차 포함');
+RENDER.us=()=>lzPage('us','US','해외 웹툰 매출 중 미국(2025 242억, 웹툰의 17%). 레진 US LLC 1~3Q26 매출 276억');
+
+function rankPage(key,data,title,note){const h=$('#p-'+key);
+ h.innerHTML=`<div class="page-head"><h1>${title}</h1><p>${note}</p></div><div id="g-${key}"></div>`;
+ if(!data.items.length){h.innerHTML+=`<div class="card">데이터 없음</div>`;return}
+ const gs=[...new Set(data.items.map(x=>(x.genre||'').split(',')[0]).filter(Boolean))].slice(0,8);
+ cardView($('#g-'+key),{rows:data.items,filters:gs,sorts:[['rank','순위','asc'],['drank','순위 상승']],
+  card:x=>`<a class="wc" ${x.url?`href="${esc(x.url)}" target="_blank" rel="noopener"`:''}><div class="im">${img(x.img,x.title)}<span class="rk">${x.rank}</span>${x.change?`<span class="ch">${x.change=='up'?'▲':x.change=='down'?'▼':'–'}</span>`:rkCh(x.drank)}</div><div class="bd"><div class="t">${esc(x.title)}</div><div class="g">${esc(x.genre)}</div></div></a>`,
+  cols:[{k:'rank',l:'순위',n:1},{k:'title',l:'작품'},{k:'genre',l:'장르'},{k:'change',l:'전일 대비'},{k:'drank',l:'순위 변동',n:1,f:v=>sg(v),cl:cls}]})}
+RENDER.jp=()=>rankPage('jp',DK.lezhin.jp,'웹툰 JP · 레진 JP 일간 랭킹','레진 재팬(2025 웹툰 일본 104억). 공개 API는 순위·순위 변동만 제공(조회수 없음). 벨툰JP는 앱·국가 탭');
+RENDER.snack=()=>rankPage('snack',DK.snack,'영상 · 레진스낵 숏드라마 랭킹','영상 부문(3Q26 매출 12억, 영업손실 19억). 공개 데이터는 순위 30위와 앱 설치수(앱·국가 탭)');
+
+/* ---------- 레진 앱 양마켓 다운로드·평점 추이 ---------- */
+function lzMarket(host){const P=PAL();const CC={kr:'KR',us:'US',jp:'JP'};
+ const at=(arr,d)=>{if(!arr||!arr.length)return null;let r=null;for(const x of arr){if(x.d<=d)r=x}return r};
+ const back=(arr,days)=>{if(!arr||!arr.length)return null;const L=arr[arr.length-1];const t=new Date(L.d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-days);return at(arr,t.toISOString().slice(0,10))};
+ const dv=(a,b,k)=>a&&b&&a!==b&&a[k]!=null&&b[k]!=null?a[k]-b[k]:null;
+ host.innerHTML=(DK.lz_mkt||[]).map((m,i)=>`<div class="card"><h2>${m.label} · 양마켓 다운로드·평점 추이</h2>
+  <p class="cap">구글플레이는 정확 누적 설치수, 앱스토어는 다운로드가 공개되지 않아 평점 수(KR+US+JP)를 대용 지표로 씁니다. 일자별 마지막 스냅샷 · ${m.play.length?m.play[0].d:'—'}부터 누적</p>
+  <div class="kpis" id="lzk${i}"></div>
+  <div class="two"><div><h3 class="cap">다운로드 추이</h3><div class="ch-box"><canvas id="lzd${i}"></canvas></div></div><div><h3 class="cap">평점 추이</h3><div class="ch-box"><canvas id="lzr${i}"></canvas></div></div></div>
+  <div id="lzt${i}" style="margin-top:10px"></div></div>`).join('');
+ (DK.lz_mkt||[]).forEach((m,i)=>{
+  const days=[...new Set([...m.play.map(x=>x.d),...Object.values(m.ios).flatMap(a=>a.map(x=>x.d))])].sort();
+  const lab=days.map(d=>d.slice(5));
+  const iosSum=days.map(d=>{const v=Object.values(m.ios).map(a=>{const x=at(a,d);return x&&x.rc});return v.some(x=>x!=null)?v.reduce((s,x)=>s+(x||0),0):null});
+  const pm=Object.fromEntries(m.play.map(x=>[x.d,x]));
+  chart('lzd'+i,{data:{labels:lab,datasets:[
+   {type:'line',label:'구글플레이 누적 설치',data:days.map(d=>pm[d]?pm[d].inst:null),borderColor:P[0],backgroundColor:P[0],pointRadius:3,tension:.2,yAxisID:'y',spanGaps:true},
+   {type:'line',label:'앱스토어 평점 수 (KR+US+JP)',data:iosSum,borderColor:P[2],backgroundColor:P[2],pointRadius:3,borderDash:[5,4],tension:.2,yAxisID:'y1',spanGaps:true}]},
+   options:{scales:{x:{},y:{ticks:{precision:0,callback:v=>nf(v)}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{precision:0,callback:v=>nf(v)}}}}});
+  const rs=[{label:'구글플레이',arr:m.play}].concat(Object.entries(m.ios).map(([k,a])=>({label:'앱스토어 '+CC[k],arr:a})));
+  chart('lzr'+i,{type:'line',data:{labels:lab,datasets:rs.map((s,j)=>{const mm=Object.fromEntries(s.arr.map(x=>[x.d,x.rating]));return{label:s.label,data:days.map(d=>mm[d]??null),borderColor:P[j],backgroundColor:P[j],pointRadius:3,tension:.2,spanGaps:true}})},
+   options:{scales:{x:{},y:{suggestedMin:1,suggestedMax:5,ticks:{callback:v=>nf(v,1)}}}}});
+  const L=m.play[m.play.length-1],P1=back(m.play,1);
+  const k=[];if(L){const di=dv(L,P1,'inst');k.push(['구글플레이 누적 설치',nf(L.inst),di!=null?`전일 대비 <b class="${cls(di)}">${sg(di)}</b>`:'전일 비교는 2일차부터'],['구글플레이 평점',nf(L.rating,2),`평점 수 ${nf(L.rc)}`])}
+  Object.entries(m.ios).forEach(([c,a])=>{const x=a[a.length-1];k.push([`앱스토어 ${CC[c]} 평점`,nf(x.rating,2),`평점 수 ${nf(x.rc)}`])});
+  $('#lzk'+i).innerHTML=k.map(([l,v,s])=>`<div class="kpi" style="cursor:default"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  const rows=rs.map(s=>{const a=s.arr,x=a[a.length-1],d1=back(a,1),d7=back(a,7),f=a[0];
+   return{mk:s.label,rating:x&&x.rating,r1:dv(x,d1,'rating'),r7:dv(x,d7,'rating'),r0:dv(x,f,'rating'),rc:x&&x.rc,rc1:dv(x,d1,'rc'),rc7:dv(x,d7,'rc'),
+    inst:x&&x.inst!=null?x.inst:null,i1:dv(x,d1,'inst'),i7:dv(x,d7,'inst')}});
+  const f3=v=>v==null?'—':(v>0?'+':'')+nf(v,3);
+  table($('#lzt'+i),[{k:'mk',l:'마켓'},{k:'rating',l:'평점',n:1,f:v=>nf(v,3)},{k:'r1',l:'전일 대비',n:1,f:f3,cl:cls},{k:'r7',l:'7일 대비',n:1,f:f3,cl:cls},{k:'r0',l:'첫 수집 대비',n:1,f:f3,cl:cls},
+   {k:'rc',l:'평점 수',n:1,f:v=>nf(v)},{k:'rc1',l:'평점 수 전일',n:1,f:v=>sg(v),cl:cls},{k:'rc7',l:'평점 수 7일',n:1,f:v=>sg(v),cl:cls},
+   {k:'inst',l:'누적 설치',n:1,f:v=>nf(v)},{k:'i1',l:'설치 전일',n:1,f:v=>sg(v),cl:cls},{k:'i7',l:'설치 7일',n:1,f:v=>sg(v),cl:cls}],rows)})}
+
+RENDER.kapps=()=>{const h=$('#p-kapps');
+ h.innerHTML=`<div class="page-head"><h1>앱 · 국가별</h1><p>구글플레이 정확 설치수(국가별 스토어)와 앱스토어 평점 수. 플랫폼 이용자 저변의 선행지표. AI챗 티즈는 웹 전용(myteaz.io)이라 마켓 지표가 없습니다</p></div>
+ <div id="lzm"></div>
+ <div class="two"><div class="card"><h2>구글플레이 설치수</h2><div class="ch-box"><canvas id="ap1"></canvas></div></div><div class="card"><h2>앱스토어 평점 수</h2><div class="ch-box"><canvas id="ap2"></canvas></div></div></div>
+ <div id="apf"></div><div class="card"><h2>구글플레이</h2><div id="ap3"></div></div><div class="card"><h2>앱스토어</h2><div id="ap4"></div></div>`;
+ lzMarket($('#lzm'));
+ const a=DK.apps.slice().sort((x,y)=>y.installs-x.installs);
+ chart('ap1',{type:'bar',data:{labels:a.map(x=>x.name),datasets:[{label:'설치수',data:a.map(x=>x.installs),backgroundColor:PAL()[0]}]},options:{indexAxis:'y',scales:{x:{ticks:{callback:v=>nf(v/1e4)+'만'}},y:{}}}});
+ const s=DK.appstore.slice().sort((x,y)=>y.rc-x.rc);
+ chart('ap2',{type:'bar',data:{labels:s.map(x=>x.country.toUpperCase()+' · '+x.name.slice(0,14)),datasets:[{label:'평점 수',data:s.map(x=>x.rc),backgroundColor:PAL()[2]}]},options:{indexAxis:'y',scales:{x:{},y:{}}}});
+ flowCard($('#apf'),{title:'구글플레이 신규 설치 (일별·주별)',unit:'건',cap:'정확 설치수 증분, 24h 환산',series:Object.entries(DK.app_series||{}).map(([k,v])=>({label:k,daily:dailyFromCum(v)}))});
+ table($('#ap3'),[{k:'name',l:'앱'},{k:'country',l:'국가'},{k:'installs',l:'설치수',n:1,f:v=>nf(v)},{k:'d',l:'24h 증분',n:1,f:v=>sg(v),cl:cls},{k:'rc',l:'평점 수',n:1,f:v=>nf(v)},{k:'rating',l:'평점',n:1,f:v=>nf(v,2)}],a,{k:'installs'});
+ table($('#ap4'),[{k:'country',l:'국가'},{k:'name',l:'앱'},{k:'rc',l:'평점 수',n:1,f:v=>nf(v)},{k:'rating',l:'평점',n:1,f:v=>nf(v,2)}],s,{k:'rc'})};
+
+RENDER.kprice=()=>{const p=DK.price,h=$('#p-kprice');const n=p.c.length;
+ h.innerHTML=`<div class="page-head"><h1>주가 · 020120 (KOSPI)</h1><p>일봉 3년 · 네이버 증권, 매일 갱신 · <a href="https://finance.naver.com/item/main.naver?code=020120" target="_blank" rel="noopener">네이버 증권에서 열기 ↗</a></p></div>
+ <div class="card"><div class="bar" style="box-shadow:none;border:0;padding:0;margin-bottom:8px"><div class="seg" id="rng">${[['1M',22],['3M',66],['6M',130],['1Y',250],['3Y',9999]].map(([l,v])=>`<button data-v="${v}">${l}</button>`).join('')}</div><span class="muted" id="rngst" style="margin-left:auto"></span></div>
+ <div class="ch-box tall"><canvas id="px1"></canvas></div><div class="ch-box" style="height:120px"><canvas id="px2"></canvas></div></div>`;
+ function draw(k){const i0=Math.max(0,n-k);const d=p.d.slice(i0),c=p.c.slice(i0),v=p.vol.slice(i0).map((x,i)=>x*c[i]/1e8);
+  $('#rngst').innerHTML=`${d[0].slice(2,4)}.${d[0].slice(4,6)}.${d[0].slice(6)} → ${nf(c[c.length-1])}원 <b class="${cls(c[c.length-1]-c[0])}">${pct((c[c.length-1]/c[0]-1)*100)}</b> · 고 ${nf(Math.max(...c))} / 저 ${nf(Math.min(...c))}`;
+  const lab=d.map(x=>`${x.slice(2,4)}.${x.slice(4,6)}.${x.slice(6)}`);
+  chart('px1',{type:'line',data:{labels:lab,datasets:[{label:'종가',data:c,borderColor:PAL()[0],pointRadius:0,borderWidth:1.6,fill:{target:'origin'},backgroundColor:'rgba(49,130,246,.08)'}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:8}},y:{ticks:{callback:v=>nf(v)}}}}});
+  chart('px2',{type:'bar',data:{labels:lab,datasets:[{label:'거래대금(억)',data:v,backgroundColor:PAL()[5]}]},options:{plugins:{legend:{display:false}},scales:{x:{display:false},y:{ticks:{maxTicksLimit:3}}}}});
+  h.querySelectorAll('#rng button').forEach(b=>b.classList.toggle('on',+b.dataset.v==k))}
+ h.querySelectorAll('#rng button').forEach(b=>b.onclick=()=>draw(+b.dataset.v));draw(250)};
+
+const KF=DK.fin;
+RENDER.kfin=()=>{const fs=KF.fs,Q=fs.Q,I=fs.IS,h=$('#p-kfin');
+ h.innerHTML=`<div class="page-head"><h1>재무 12개 분기 (4Q23~3Q26)</h1><p>DART 연결 · 4Q = 연간 − 3Q 누적 · 단위 억원</p></div>
+ <div class="two"><div class="card"><h2>매출과 이익</h2><div class="ch-box"><canvas id="f1"></canvas></div></div><div class="card"><h2>이익률</h2><div class="ch-box"><canvas id="f2"></canvas></div></div></div>
+ <div class="two"><div class="card"><h2>현금흐름</h2><div class="ch-box"><canvas id="f3"></canvas></div></div><div class="card"><h2>순현금·자본</h2><div class="ch-box"><canvas id="f4"></canvas></div></div></div>
+ <div class="card"><h2>손익 12분기 (헤더를 누르면 정렬)</h2><div id="f5"></div></div>`;
+ const P=PAL();
+ chart('f1',{data:{labels:Q,datasets:[{type:'bar',label:'매출',data:I['매출액'],backgroundColor:P[0]+'99',yAxisID:'y'},{type:'line',label:'영업이익',data:I['영업이익'],borderColor:P[1],yAxisID:'y1'},{type:'line',label:'지배순이익',data:I['지배주주순이익'].map(v=>Math.max(v,-80)),borderColor:P[4],yAxisID:'y1'}]},options:{scales:{x:{},y:{position:'left'},y1:{position:'right',grid:{drawOnChartArea:false}}}}});
+ const m=(a,b)=>a.map((v,i)=>v/b[i]*100);
+ chart('f2',{type:'line',data:{labels:Q,datasets:[{label:'매출총이익률',data:m(I['매출총이익'],I['매출액']),borderColor:P[2]},{label:'영업이익률',data:m(I['영업이익'],I['매출액']),borderColor:P[1]},{label:'판관비율',data:m(I['판매비와관리비'],I['매출액']),borderColor:P[5]}]},options:{scales:{x:{},y:{ticks:{callback:v=>v+'%'}}}}});
+ const C=fs.CF;const capex=C['유형자산 취득'].map((v,i)=>(v||0)+(C['무형자산 취득'][i]||0));
+ chart('f3',{type:'bar',data:{labels:Q,datasets:[{label:'영업CF',data:C['영업활동현금흐름'],backgroundColor:P[0]},{label:'FCF',data:C['영업활동현금흐름'].map((v,i)=>v-capex[i]),backgroundColor:P[2]}]},options:{scales:{x:{},y:{}}}});
+ const B=fs.BS;
+ chart('f4',{data:{labels:Q,datasets:[{type:'bar',label:'순현금(현금−차입)',data:B['현금및현금성자산'].map((v,i)=>v-B['단기차입금'][i]),backgroundColor:P[2],yAxisID:'y'},{type:'line',label:'지배주주지분',data:B['지배주주지분'],borderColor:P[3],yAxisID:'y1'}]},options:{scales:{x:{},y:{},y1:{position:'right',grid:{drawOnChartArea:false}}}}});
+ const rows=Q.map((q,i)=>({q,i,rev:I['매출액'][i],op:I['영업이익'][i],ni:I['지배주주순이익'][i],opm:I['영업이익'][i]/I['매출액'][i]*100,yoy:i>=4?(I['매출액'][i]/I['매출액'][i-4]-1)*100:null,qoq:i>=1?(I['매출액'][i]/I['매출액'][i-1]-1)*100:null,opyoy:i>=4&&I['영업이익'][i-4]>0?(I['영업이익'][i]/I['영업이익'][i-4]-1)*100:null,ocf:C['영업활동현금흐름'][i]}));
+ table($('#f5'),[{k:'q',l:'분기'},{k:'rev',l:'매출',n:1,f:v=>nf(v,1)},{k:'yoy',l:'매출 YoY',n:1,f:v=>pct(v),cl:cls},{k:'qoq',l:'매출 QoQ',n:1,f:v=>pct(v),cl:cls},{k:'op',l:'영업이익',n:1,f:v=>nf(v,1)},{k:'opyoy',l:'영업이익 YoY',n:1,f:v=>pct(v),cl:cls},{k:'opm',l:'OPM',n:1,f:v=>nf(v,1)+'%'},{k:'ni',l:'지배순이익',n:1,f:v=>nf(v,1),cl:cls},{k:'ocf',l:'영업CF',n:1,f:v=>nf(v,1)}],rows,{k:'i',dir:'asc'})};
+
+RENDER.kmix=()=>{const S=KF.seg,h=$('#p-kmix');const segs=Object.keys(S.rev);const P=PAL();
+ h.innerHTML=`<div class="page-head"><h1>기여도 분해</h1><p>매출·영업이익을 부문으로 쪼개 비중(%)과 성장 기여(%p)로 봄. ${esc(S.op_note)}</p></div>
+ <div class="two"><div class="card"><h2>부문별 매출 비중</h2><div class="ch-box"><canvas id="m1"></canvas></div></div><div class="card"><h2>매출 YoY 성장 기여(%p)</h2><p class="cap">부문 증가분 ÷ 전년 동기 총매출</p><div class="ch-box"><canvas id="m2"></canvas></div></div></div>
+ <div class="two"><div class="card"><h2>부문별 영업이익 (분기)</h2><div class="ch-box"><canvas id="m3"></canvas></div></div><div class="card"><h2>연간 영업이익 기여 (%)</h2><p class="cap">부문 영업이익 ÷ 전사 영업이익</p><div class="ch-box"><canvas id="m4"></canvas></div></div></div>
+ <div class="two"><div class="card"><h2>비용 구성 (매출 대비 %)</h2><div class="ch-box"><canvas id="m5"></canvas></div></div><div class="card"><h2>분해 표</h2><div class="seg" id="mt" style="margin-bottom:8px"><button data-v="rs">매출 비중</button><button data-v="gc">성장 기여</button><button data-v="os">이익 기여</button></div><div id="m6"></div></div></div>`;
+ const tot=S.Q.map((_,i)=>segs.reduce((a,k)=>a+S.rev[k][i],0)), otot=S.Q.map((_,i)=>segs.reduce((a,k)=>a+S.op[k][i],0));
+ chart('m1',{type:'bar',data:{labels:S.Q,datasets:segs.map((k,j)=>({label:k,data:S.rev[k].map((v,i)=>v/tot[i]*100),backgroundColor:P[j]}))},options:{scales:{x:{stacked:true},y:{stacked:true,max:100,ticks:{callback:v=>v+'%'}}}}});
+ const yq=S.Q.slice(4);const gc=k=>S.Q.slice(4).map((_,j)=>{const i=j+4;return (S.rev[k][i]-S.rev[k][i-4])/tot[i-4]*100});
+ chart('m2',{type:'bar',data:{labels:yq,datasets:segs.map((k,j)=>({label:k,data:gc(k),backgroundColor:P[j]}))},options:{scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>v+'%p'}}}}});
+ chart('m3',{type:'bar',data:{labels:S.Q,datasets:segs.map((k,j)=>({label:k,data:S.op[k],backgroundColor:P[j]}))},options:{scales:{x:{stacked:true},y:{stacked:true}}}});
+ const A=S.annual;const ak=Object.keys(A.op);const at=A.Y.map((_,i)=>ak.reduce((a,k)=>a+A.op[k][i],0));
+ chart('m4',{type:'bar',data:{labels:A.Y,datasets:ak.map((k,j)=>({label:k,data:A.op[k].map((v,i)=>v/at[i]*100),backgroundColor:P[j]}))},options:{scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>v+'%'}}}}});
+ const Cc=S.cost;const ck=Object.keys(Cc.items);
+ chart('m5',{type:'bar',data:{labels:Cc.cols,datasets:ck.map((k,j)=>({label:k,data:Cc.items[k].map((v,i)=>v/Cc.rev[i]*100),backgroundColor:P[j%6]}))},options:{scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>v+'%'}}}}});
+ const views={rs:()=>segs.map(k=>Object.fromEntries([['부문',k],...S.Q.map((q,i)=>[q,S.rev[k][i]/tot[i]*100])])),
+  gc:()=>segs.map(k=>Object.fromEntries([['부문',k],...yq.map((q,j)=>[q,gc(k)[j]])])).concat([Object.fromEntries([['부문','합계(매출 YoY)'],...yq.map((q,j)=>[q,(tot[j+4]/tot[j]-1)*100])])]),
+  os:()=>segs.map(k=>Object.fromEntries([['부문',k],...S.Q.map((q,i)=>[q,otot[i]>0?S.op[k][i]/otot[i]*100:null])]))};
+ const vq={rs:S.Q,gc:yq,os:S.Q};
+ function dv(v){h.querySelectorAll('#mt button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));table($('#m6'),[{k:'부문',l:'부문'}].concat(vq[v].map(q=>({k:q,l:q,n:1,f:x=>v=='gc'?pct(x):nf(x,1)+'%',cl:v=='gc'?cls:null}))),views[v]())}
+ h.querySelectorAll('#mt button').forEach(b=>b.onclick=()=>dv(b.dataset.v));dv('rs')};
+
+function avgMT(T,r,m){const v=T.dates.map((d,i)=>[d,T.regions[r].dS[i]]).filter(([d,x])=>d.startsWith(m)&&x!=null).map(x=>x[1]);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+
+/* ---------- 27·28 추정 모델 (요약·추정 탭 공용) ---------- */
+const EST_DEF={q4:{wtY:5,wtO:45,md:89.1,mdO:25,vd:15,vdO:-20,nv:10,nvO:-1},
+  cases:{Bear:{g27:3,g28:2,im:20,mg27:0,mg28:0,mm:28,vd27:66,vo27:-70,vd28:66,vo28:-70,nv27:38,no27:-6,nv28:32,no28:-5,tz27:0,to27:-5,tz28:0,to28:-5},
+   Base:{g27:8,g28:6,im:30,mg27:3,mg28:3,mm:29,vd27:80,vo27:-50,vd28:100,vo28:-30,nv27:38,no27:-5,nv28:32,no28:-4,tz27:3,to27:-3,tz28:8,to28:-2},
+   Bull:{g27:12,g28:10,im:40,mg27:6,mg28:6,mm:31,vd27:100,vo27:-30,vd28:130,vo28:0,nv27:40,no27:-4,nv28:35,no28:-3,tz27:42.4,to27:7.6,tz28:80,to28:16}},
+  cost:{c27:46.5,c28:46,p27:19,p28:18.5,a27:9,a28:8.5,f27:5,f28:5,e27:7,e28:7,dep:110}};
+function estLoad(){const cs=['Bear','Base','Bull'];let S;try{S=JSON.parse(localStorage.getItem('kd_est1'))}catch(e){} if(!S||!S.cases)S=JSON.parse(JSON.stringify(EST_DEF));S.q4=Object.assign({},EST_DEF.q4,S.q4);S.cost=Object.assign({},EST_DEF.cost,S.cost);cs.forEach(c=>S.cases[c]=Object.assign({},EST_DEF.cases[c],S.cases[c])); return S}
+function estModel(S){const S0=KF.seg,cs=['Bear','Base','Bull'],SG=['웹툰','MD','영상','웹소설','티즈'];const q=k=>S0.rev[k].slice(4,7),qo=k=>S0.op[k].slice(4,7),sum=a=>a.reduce((x,y)=>x+y,0);const Q=S.q4;const b={};
+  b['웹툰']=[sum(q('웹툰'))+S0.rev['웹툰'][3]*(1+Q.wtY/100),sum(qo('웹툰'))+Q.wtO];b.MD=[sum(q('MD'))+Q.md,sum(qo('MD'))+Q.mdO];
+  b['영상']=[sum(q('영상'))+Q.vd,sum(qo('영상'))+Q.vdO];b['웹소설']=[sum(q('웹소설'))+Q.nv,sum(qo('웹소설'))+Q.nvO];b['티즈']=[0,0];
+  const out={};cs.forEach(c=>{const p=S.cases[c];const Y={2026:JSON.parse(JSON.stringify(b))};let w=b['웹툰'][0],wo=b['웹툰'][1],md=b.MD[0];
+   [27,28].forEach(y=>{const nw=w*(1+p['g'+y]/100);wo+= (nw-w)*p.im/100;w=nw;md*=1+p['mg'+y]/100;
+    Y[2000+y]={'웹툰':[w,wo],MD:[md,md*p.mm/100],'영상':[p['vd'+y],p['vo'+y]],'웹소설':[p['nv'+y],p['no'+y]],'티즈':[p['tz'+y],p['to'+y]]}});
+   [2026,2027,2028].forEach(y=>{Y[y].rev=SG.reduce((a,k)=>a+Y[y][k][0],0);Y[y].op=SG.reduce((a,k)=>a+Y[y][k][1],0)});out[c]=Y});return out}
+/* ---------- 27·28 추정 ---------- */
+RENDER.kest=()=>{const h=$('#p-kest');const S0=KF.seg,cs=['Bear','Base','Bull'],SG=['웹툰','MD','영상','웹소설','티즈'];
+ const q=k=>S0.rev[k].slice(4,7),qo=k=>S0.op[k].slice(4,7),sum=a=>a.reduce((x,y)=>x+y,0);
+ const DEF=EST_DEF;
+ let S=estLoad();
+ const save=()=>{try{localStorage.setItem('kd_est1',JSON.stringify(S))}catch(e){}};
+ const A25=KF.fs.ANN['2025'],a25=S0.annual;const i25=a25.Y.indexOf('2025');
+ const ROWS=[['g27','웹툰 매출 성장 2027(%)','2026 분기 YoY 22→28→17%로 둔화'],['g28','웹툰 매출 성장 2028(%)',''],['im','웹툰 증분마진(%)','2026 분기 실적 42·39·38%. 급여·광고비 +28%를 감안해 낮춤'],
+  ['mg27','MD 성장 2027(%)','분기 YoY +27·+19·−3%'],['mg28','MD 성장 2028(%)',''],['mm','MD 영업이익률(%)','2025 29%, 3Q26 32%'],
+  ['vd27','영상 매출 2027(억)','TTM 76억'],['vo27','영상 OP 2027(억)','TTM −31억, 3Q26 −18.7억으로 확대 중'],['vd28','영상 매출 2028(억)',''],['vo28','영상 OP 2028(억)',''],
+  ['nv27','웹소설 매출 2027(억)','분기 YoY −8·−15·−20%'],['no27','웹소설 OP 2027(억)',''],['nv28','웹소설 매출 2028(억)',''],['no28','웹소설 OP 2028(억)',''],
+  ['tz27','티즈 매출 2027(억)','계산기: Base A 2.4억, Bull = 방법 B 42억'],['to27','티즈 OP 2027(억)',''],['tz28','티즈 매출 2028(억)',''],['to28','티즈 OP 2028(억)','']];
+ const CROWS=[['c','콘텐츠제작비(%)','2025 49.1% · 3Q26 47.0%'],['p','급여·퇴직·복리(%)','2025 19.9% · 3Q26 19.5% (YoY +28%)'],['a','광고선전비(%)','2025 8.5% · 3Q26 9.3%'],['f','지급수수료(%)','2025 5.3% · 3Q26 5.1%'],['e','상품·기타(%)','2025 7.1% · 3Q26 6.9%']];
+ h.innerHTML=`<div class="page-head"><h1>2027·2028 매출·영업이익 추정</h1><p>부문별 매출을 쌓고(웹툰은 증분마진으로 OP), 비용 항목 비율로 한 번 더 점검. 출발점 2026E = 1~3Q26 실적 + 4Q26 가정. 숫자를 바꾸면 바로 다시 계산되며 이 브라우저에 저장</p></div>
+ <div class="kpis" id="ek"></div>
+ <div class="two"><div class="card"><h2>매출 (억원)</h2><div class="ch-box"><canvas id="e1"></canvas></div></div><div class="card"><h2>영업이익 (억원)</h2><div class="ch-box"><canvas id="e2"></canvas></div></div></div>
+ <div class="card"><h2>케이스 요약</h2><div id="esum"></div></div>
+ <div class="card"><div class="bar" style="box-shadow:none;border:0;padding:0;margin-bottom:6px"><h2 style="margin:0 8px 0 0">부문별 상세</h2><div class="seg" id="ecs">${cs.map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div></div><div id="edet"></div></div>
+ <div class="card"><h2>비용 항목으로 점검 (Base)</h2><p class="cap">아래 6개 항목 합 = 매출원가+판관비 (2025년 2,051억으로 일치). OP = 매출 − 항목 합. 콘텐츠제작비율 1%p ≈ OP 27억</p><div id="ecost"></div></div>
+ <div class="card"><h2>4Q26 가정 (2026E 출발점)</h2><div class="fin-in">${[['wtY','웹툰 4Q 매출 YoY(%)'],['wtO','웹툰 4Q OP(억)'],['md','MD 4Q 매출(억)'],['mdO','MD 4Q OP(억)'],['vd','영상 4Q 매출(억)'],['vdO','영상 4Q OP(억)'],['nv','웹소설 4Q 매출(억)'],['nvO','웹소설 4Q OP(억)']].map(([k,l])=>`<label>${l}<input type="number" step="any" data-q="${k}"></label>`).join('')}</div><p class="cap">4Q25 실적: 웹툰 ${nf(S0.rev['웹툰'][3],1)}억/OP ${nf(S0.op['웹툰'][3],1)}억 · MD ${nf(S0.rev.MD[3],1)}/${nf(S0.op.MD[3],1)} · 영상 ${nf(S0.rev['영상'][3],1)}/${nf(S0.op['영상'][3],1)} · 웹소설 ${nf(S0.rev['웹소설'][3],1)}/${nf(S0.op['웹소설'][3],1)}</p></div>
+ <div class="card"><h2>케이스 입력</h2><div class="tw"><table class="ct"><thead><tr><th>입력</th>${cs.map(c=>`<th class="n">${c}</th>`).join('')}<th>근거</th></tr></thead><tbody id="ein"></tbody></table></div>
+  <h2 style="margin-top:14px">비용 비율 (Base)</h2><div class="tw"><table class="ct"><thead><tr><th>항목</th><th class="n">2027E</th><th class="n">2028E</th><th>근거</th></tr></thead><tbody id="ecin"></tbody></table></div>
+  <div class="fin-in" style="margin-top:8px"><label>감가·무형상각(억, 연)<input type="number" step="any" id="edep"></label></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="dir" id="ereset">기본값으로</button><button class="dir" id="etocalc">Base 2027E를 계산기 본업 값으로</button><span class="muted" id="emsg"></span></div></div>
+ <p class="cap">4Q26 가정·성장률·증분마진은 공시·증권사 수치가 아닌 추정 가정. 부문 OP 합 = 전사 OP(3Q26 43.1억 일치)라 본사 공통비는 따로 두지 않음. 부문 OP 일부는 DS투자증권 표(십억원 반올림)</p>`;
+ function model(){return estModel(S)}
+ let sel='Base';
+ function draw(){const M=model(),P=PAL(),yrs=[2025,2026,2027,2028];const R25=A25['매출액'],O25=A25['영업이익'];
+  const B=M.Base;
+  $('#ek').innerHTML=[['2026E 매출',nf(B[2026].rev),`YoY ${pct((B[2026].rev/R25-1)*100)}`],['2026E 영업이익',nf(B[2026].op),`OPM ${nf(B[2026].op/B[2026].rev*100,1)}%`],
+   ['Base 2027E',`${nf(B[2027].rev)} / ${nf(B[2027].op)}`,`매출 / OP · OPM ${nf(B[2027].op/B[2027].rev*100,1)}%`],['Base 2028E',`${nf(B[2028].rev)} / ${nf(B[2028].op)}`,`매출 / OP · OPM ${nf(B[2028].op/B[2028].rev*100,1)}%`]]
+   .map(([l,v,s])=>`<div class="kpi" style="cursor:default"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  const ser=k=>cs.map((c,j)=>({label:c,data:[k=='rev'?R25:O25,...[2026,2027,2028].map(y=>M[c][y][k])],borderColor:P[j],backgroundColor:P[j]+'cc'}));
+  chart('e1',{type:'bar',data:{labels:['2025A','2026E','2027E','2028E'],datasets:ser('rev')},options:{scales:{x:{},y:{ticks:{callback:v=>nf(v)}}}}});
+  chart('e2',{type:'line',data:{labels:['2025A','2026E','2027E','2028E'],datasets:ser('op').map(d=>Object.assign(d,{pointRadius:3,tension:.2}))},options:{scales:{x:{},y:{ticks:{callback:v=>nf(v)}}}}});
+  $('#esum').innerHTML=`<div class="tw"><table><thead><tr><th>케이스</th><th class="n">2027E 매출</th><th class="n">YoY</th><th class="n">2027E OP</th><th class="n">OPM</th><th class="n">2028E 매출</th><th class="n">YoY</th><th class="n">2028E OP</th><th class="n">OPM</th></tr></thead><tbody>${cs.map(c=>{const m=M[c];return`<tr><td>${c}</td><td class="n">${nf(m[2027].rev)}</td><td class="n ${cls(m[2027].rev-m[2026].rev)}">${pct((m[2027].rev/m[2026].rev-1)*100)}</td><td class="n">${nf(m[2027].op)}</td><td class="n">${nf(m[2027].op/m[2027].rev*100,1)}%</td><td class="n">${nf(m[2028].rev)}</td><td class="n ${cls(m[2028].rev-m[2027].rev)}">${pct((m[2028].rev/m[2027].rev-1)*100)}</td><td class="n">${nf(m[2028].op)}</td><td class="n">${nf(m[2028].op/m[2028].rev*100,1)}%</td></tr>`}).join('')}</tbody></table></div>
+   <p class="cap" style="margin-top:6px">2025A 매출 ${nf(R25)}억 · OP ${nf(O25)}억 · TTM(4Q25~3Q26) 매출 ${nf(sum(KF.fs.IS['매출액'].slice(-4)))}억 · OP ${nf(sum(KF.fs.IS['영업이익'].slice(-4)))}억</p>`;
+  h.querySelectorAll('#ecs button').forEach(b=>b.classList.toggle('on',b.dataset.c==sel));const m=M[sel];
+  const seg25=k=>{const j=a25.rev[k];return j?[j[i25],a25.op[k][i25]]:[0,0]};
+  $('#edet').innerHTML=`<div class="tw"><table><thead><tr><th>부문</th>${yrs.map(y=>`<th class="n">${y}${y==2025?'A':'E'} 매출</th><th class="n">OP</th>`).join('')}</tr></thead><tbody>${SG.map(k=>`<tr><td>${k}</td>${yrs.map(y=>{const v=y==2025?seg25(k):m[y][k];return`<td class="n">${nf(v[0],1)}</td><td class="n ${cls(v[1])}">${nf(v[1],1)}</td>`}).join('')}</tr>`).join('')}
+   <tr><td><b>합계</b></td>${yrs.map(y=>{const r=y==2025?R25:m[y].rev,o=y==2025?O25:m[y].op;return`<td class="n"><b>${nf(r,1)}</b></td><td class="n"><b>${nf(o,1)}</b></td>`}).join('')}</tr>
+   <tr><td>OPM</td>${yrs.map(y=>{const r=y==2025?R25:m[y].rev,o=y==2025?O25:m[y].op;return`<td></td><td class="n">${nf(o/r*100,1)}%</td>`}).join('')}</tr></tbody></table></div><p class="cap" style="margin-top:6px">2025A 부문값은 연간 부문 표 기준(부문 OP 합이 전사 OP와 다를 수 있음)</p>`;
+  const C=S.cost,ck=y=>{const r=B[y].rev,s=y==2027?'27':'28';const it=CROWS.map(([k,l])=>[l.replace('(%)',''),r*C[k+s]/100]);it.push(['감가·무형상각',C.dep]);const tc=it.reduce((a,x)=>a+x[1],0);return{r,it,tc,op:r-tc}};
+  const k7=ck(2027),k8=ck(2028);
+  $('#ecost').innerHTML=`<div class="tw"><table><thead><tr><th>항목 (억원)</th><th class="n">2025A</th><th class="n">2027E</th><th class="n">2028E</th></tr></thead><tbody>
+   <tr><td>매출 (부문 합산 Base)</td><td class="n">${nf(KF.seg.cost.rev[1],1)}</td><td class="n">${nf(k7.r,1)}</td><td class="n">${nf(k8.r,1)}</td></tr>
+   ${k7.it.map((x,i)=>{const a=Object.values(KF.seg.cost.items)[[0,1,2,3,5,4][i]];return`<tr><td>${x[0]}</td><td class="n">${nf(a[1],1)}</td><td class="n">${nf(x[1],1)}</td><td class="n">${nf(k8.it[i][1],1)}</td></tr>`}).join('')}
+   <tr><td><b>OP (비용 항목 방식)</b></td><td class="n"><b>${nf(A25['영업이익'],1)}</b></td><td class="n"><b>${nf(k7.op,1)}</b></td><td class="n"><b>${nf(k8.op,1)}</b></td></tr>
+   <tr><td>OP (부문 합산 방식)</td><td class="n">—</td><td class="n">${nf(B[2027].op,1)}</td><td class="n">${nf(B[2028].op,1)}</td></tr>
+   <tr><td>차이</td><td class="n">—</td><td class="n ${cls(k7.op-B[2027].op)}">${sg(k7.op-B[2027].op,1)}</td><td class="n ${cls(k8.op-B[2028].op)}">${sg(k8.op-B[2028].op,1)}</td></tr></tbody></table></div>`}
+ function build(){h.querySelectorAll('[data-q]').forEach(el=>{el.value=S.q4[el.dataset.q];el.oninput=()=>{S.q4[el.dataset.q]=+el.value;save();draw()}});
+  $('#ein').innerHTML=ROWS.map(([k,l,d])=>`<tr><td>${l}</td>${cs.map(c=>`<td class="n"><input type="number" step="any" data-c="${c}" data-k="${k}" value="${S.cases[c][k]}"></td>`).join('')}<td class="d">${d}</td></tr>`).join('');
+  $('#ein').querySelectorAll('input').forEach(el=>el.oninput=()=>{S.cases[el.dataset.c][el.dataset.k]=+el.value;save();draw()});
+  $('#ecin').innerHTML=CROWS.map(([k,l,d])=>`<tr><td>${l}</td>${['27','28'].map(y=>`<td class="n"><input type="number" step="any" data-ck="${k+y}" value="${S.cost[k+y]}"></td>`).join('')}<td class="d">${d}</td></tr>`).join('');
+  $('#ecin').querySelectorAll('input').forEach(el=>el.oninput=()=>{S.cost[el.dataset.ck]=+el.value;save();draw()});
+  $('#edep').value=S.cost.dep;$('#edep').oninput=e=>{S.cost.dep=+e.target.value;save();draw()};draw()}
+ h.querySelectorAll('#ecs button').forEach(b=>b.onclick=()=>{sel=b.dataset.c;draw()});
+ $('#ereset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));save();build()};
+ $('#etocalc').onclick=()=>{const B=model().Base[2027];let C;try{C=JSON.parse(localStorage.getItem('kd_calc2'))}catch(e){}C=C||{};
+  C.core_rev=Math.round(B.rev-B['티즈'][0]);C.core_op=Math.round(B.op-B['티즈'][1]);try{localStorage.setItem('kd_calc2',JSON.stringify(C))}catch(e){}delete pages.kcalc;
+  $('#emsg').textContent=`계산기 본업: 매출 ${nf(C.core_rev)}억 · OP ${nf(C.core_op)}억 (티즈 제외)으로 반영`};
+ build()};
+
+RENDER.kcalc=()=>{const h=$('#p-kcalc');
+ const DEF={daily:Math.round(tz.basis),core_rev:2636,core_op:218,kr_webtoon:1204,shares:35646926,per:12,tax:30,price:DK.price.c[DK.price.c.length-1],
+  cases:{Bear:{mult:2,won:50,paid:30,recog:44,opm:-20,pen:3},Base:{mult:8.2,won:50,paid:60,recog:44,opm:18,pen:8},Bull:{mult:20,won:50,paid:100,recog:44,opm:25,pen:22}}};
+ const PC=(DK.peers||{}).cases||{};const liveBear=Math.round((avgMT(D.topco,'ALL',D.topco.dates[D.topco.dates.length-1].slice(0,7))/avgMT(D.topco,'ALL','2026-09')-1)*1000)/10;
+ ['Bear','Base','Bull'].forEach(c=>{const q=PC[c]||{};Object.assign(DEF.cases[c],{mauG:c=='Bear'&&isFinite(liveBear)?liveBear:(q.mauG??0),conv:q.conv??1,arppuG:q.arppuG??0})});
+ let S;try{S=JSON.parse(localStorage.getItem('kd_calc2'))}catch(e){} if(!S||!S.cases)S=Object.assign(JSON.parse(JSON.stringify(DEF)),S||{});
+ ['Bear','Base','Bull'].forEach(c=>{S.cases[c]=Object.assign({},DEF.cases[c],S.cases[c])});
+ const ROWS=[['mult','A · 하루 메시지 배수(현재 대비)','탑코 1Q26→2Q26 챗 매출 ×8.2'],['won','A · 메시지당 과금(원)','탐방: 턴당 40→50원'],['paid','A · 유료 메시지 비중(%)','무료 턴 제외'],['recog','키다리 인식 비율(%)','작가 RS 후 파트너 50:50 → 100당 43~45'],['opm','티즈 영업이익률(%)','토큰비 파트너 부담. 회사 Base 30/165=18%'],['pen','B · 국내 웹툰 대비 챗 매출(%)','탑코 2Q26 22%'],
+  ['mauG','C · MAU 성장률(%)',`Bear ${esc((PC.Bear||{}).label||'')} · Base ${esc((PC.Base||{}).label||'')} · Bull ${esc((PC.Bull||{}).label||'')}`],['conv','C · 유료 전환율 변화(배)','Base = Talkie 유료÷MAU 3.9%→6.9%'],['arppuG','C · ARPPU 성장률(%)','Talkie −29% / 탑툰챗 MAU당 월매출 +62%']];
+ h.innerHTML=`<div class="page-head"><h1>티즈 기여도 계산기 · 탑코 케이스</h1><p>숫자를 바꾸면 바로 다시 계산. 방법 A = 트래커 실측 하루 메시지에서 출발, 방법 B = 탑툰챗처럼 국내 웹툰 매출의 일정 비율까지 챗이 붙는 경우, 방법 C = 현재 티즈 매출 속도에 피어의 MAU·유료 전환·ARPPU 성장률을 1년 적용. 분모는 2027E 본업(티즈 제외)</p></div>
+ <div class="card"><h2>피어 성장률 · 탑툰챗과 해외 캐릭터챗</h2><p class="cap" id="pnote"></p><div id="pcase"></div><div id="ptab" style="margin-top:12px"></div></div>
+ <div class="card note"><b>탑코 벤치마크</b> · 챗 매출 1Q26 약 2.5억 → 2Q26 약 20.4억(×8.2, 국내 플랫폼의 22%) · 방문 MAU 3월 22만 → 9월 48만 · 공개 트래커 하루 세션 9월 ${nf(avgMT(D.topco,'ALL','2026-09'))} → 11월 ${nf(avgMT(D.topco,'ALL','2026-11'))}</div>
+ <div class="card"><h2>공통 입력</h2><div class="fin-in">${[['core_rev','2027E 본업 매출(억)'],['core_op','2027E 본업 영업이익(억)'],['kr_webtoon','국내 웹툰 연매출(억, B)'],['daily','티즈 현재 하루 메시지'],['per','적용 PER(배)'],['tax','세율(%)'],['shares','유통주식(주)'],['price','현재 주가(원)']].map(([k,l])=>`<label>${l}<input type="number" step="any" data-g="${k}"></label>`).join('')}</div>
+ <div class="tw"><table class="ct"><thead><tr><th>케이스 입력</th><th class="n">Bear</th><th class="n">Base</th><th class="n">Bull</th><th>근거</th></tr></thead><tbody id="cin"></tbody></table></div><button class="dir" id="creset" style="margin-top:8px">기본값으로</button></div>
+ <div class="two"><div class="card"><h2>매출·영업이익 기여도</h2><div class="ch-box"><canvas id="cc1"></canvas></div></div><div class="card"><h2>주당가치 기여(원)</h2><div class="ch-box"><canvas id="cc2"></canvas></div></div></div>
+ <div class="card"><h2>결과 (2027E, 억원)</h2><div class="tw"><table><thead><tr><th>항목</th><th class="n">Bear</th><th class="n">Base</th><th class="n">Bull</th></tr></thead><tbody id="cout"></tbody></table></div><p class="cap" id="cnote" style="margin-top:8px"></p></div>`;
+ const save=()=>{try{localStorage.setItem('kd_calc2',JSON.stringify(S))}catch(e){}};
+ function build(){h.querySelectorAll('[data-g]').forEach(el=>{el.value=S[el.dataset.g];el.oninput=()=>{S[el.dataset.g]=+el.value;save();calc()}});
+  $('#cin').innerHTML=ROWS.map(([k,l,d])=>`<tr><td>${l}</td>${['Bear','Base','Bull'].map(c=>`<td class="n"><input type="number" step="any" data-c="${c}" data-k="${k}" value="${S.cases[c][k]}"></td>`).join('')}<td class="d">${d}</td></tr>`).join('');
+  $('#cin').querySelectorAll('input').forEach(el=>el.oninput=()=>{S.cases[el.dataset.c][el.dataset.k]=+el.value;save();calc()});calc()}
+ function calc(){const R={};['Bear','Base','Bull'].forEach(c=>{const p=S.cases[c],r={};
+  r.mA=S.daily*p.mult;r.revA=r.mA*365*p.won*p.paid/100*p.recog/100/1e8;r.opA=r.revA*p.opm/100;r.rsA=r.revA/(S.core_rev+r.revA)*100;r.osA=r.opA/(S.core_op+r.opA)*100;r.psA=r.opA*(1-S.tax/100)*S.per*1e8/S.shares;
+  r.revB=S.kr_webtoon*p.pen/100*p.recog/100;r.opB=r.revB*p.opm/100;r.rsB=r.revB/(S.core_rev+r.revB)*100;r.osB=r.opB/(S.core_op+r.opB)*100;r.psB=r.opB*(1-S.tax/100)*S.per*1e8/S.shares;
+  r.needB=r.revB*1e8/(365*p.won*p.paid/100*p.recog/100);r.xB=r.needB/S.daily;
+  r.rev0=S.daily*365*p.won*p.paid/100*p.recog/100/1e8;r.gC=(1+p.mauG/100)*p.conv*(1+p.arppuG/100);r.revC=r.rev0*r.gC;r.opC=r.revC*p.opm/100;r.rsC=r.revC/(S.core_rev+r.revC)*100;r.osC=r.opC/(S.core_op+r.opC)*100;r.psC=r.opC*(1-S.tax/100)*S.per*1e8/S.shares;R[c]=r});
+  const rows=[['A · 2027 하루 메시지','mA',v=>nf(v)],['A · 티즈 매출','revA',v=>nf(v,1)],['A · 티즈 영업이익','opA',v=>nf(v,1)],['A · 매출 기여도','rsA',v=>nf(v,1)+'%'],['A · 영업이익 기여도','osA',v=>nf(v,1)+'%'],['A · 주당가치 기여(원)','psA',v=>nf(v)],
+   ['B · 티즈 매출','revB',v=>nf(v,1)],['B · 티즈 영업이익','opB',v=>nf(v,1)],['B · 매출 기여도','rsB',v=>nf(v,1)+'%'],['B · 영업이익 기여도','osB',v=>nf(v,1)+'%'],['B · 주당가치 기여(원)','psB',v=>nf(v)],['B가 요구하는 하루 메시지','needB',v=>nf(v)],['B 요구치 ÷ 현재','xB',v=>nf(v,1)+'배'],
+   ['C · 현재 티즈 연환산 매출','rev0',v=>nf(v,2)],['C · 매출 성장 배수','gC',v=>nf(v,2)+'배'],['C · 티즈 매출','revC',v=>nf(v,2)],['C · 티즈 영업이익','opC',v=>nf(v,2)],['C · 매출 기여도','rsC',v=>nf(v,2)+'%'],['C · 영업이익 기여도','osC',v=>nf(v,2)+'%'],['C · 주당가치 기여(원)','psC',v=>nf(v,1)]];
+  $('#cout').innerHTML=rows.map(([l,k,f])=>`<tr><td>${l}</td>${['Bear','Base','Bull'].map(c=>`<td class="n">${f(R[c][k])}</td>`).join('')}</tr>`).join('');
+  $('#cnote').textContent=`주당가치 기여 = 티즈 영업이익 × (1−세율) × PER ÷ 유통주식. 현재 주가 ${nf(S.price)}원 대비 Base A ${nf(R.Base.psA/S.price*100,1)}%, Base B ${nf(R.Base.psB/S.price*100,1)}%, Base C ${nf(R.Base.psC/S.price*100,2)}%. C 성장 배수 = (1+MAU 성장) × 전환율 변화 × (1+ARPPU 성장)`;
+  const P=PAL(),cs=['Bear','Base','Bull'];
+  chart('cc1',{type:'bar',data:{labels:cs,datasets:[{label:'A 매출 기여',data:cs.map(c=>R[c].rsA),backgroundColor:P[0]+'88'},{label:'A 영익 기여',data:cs.map(c=>R[c].osA),backgroundColor:P[0]},{label:'B 매출 기여',data:cs.map(c=>R[c].rsB),backgroundColor:P[1]+'88'},{label:'B 영익 기여',data:cs.map(c=>R[c].osB),backgroundColor:P[1]},{label:'C 매출 기여',data:cs.map(c=>R[c].rsC),backgroundColor:P[2]+'88'},{label:'C 영익 기여',data:cs.map(c=>R[c].osC),backgroundColor:P[2]}]},options:{scales:{x:{},y:{ticks:{callback:v=>v+'%'}}}}});
+  chart('cc2',{type:'bar',data:{labels:cs,datasets:[{label:'방법 A',data:cs.map(c=>R[c].psA),backgroundColor:P[0]},{label:'방법 B',data:cs.map(c=>R[c].psB),backgroundColor:P[1]},{label:'방법 C',data:cs.map(c=>R[c].psC),backgroundColor:P[2]}]},options:{scales:{x:{},y:{}}}})}
+ const PE=DK.peers||{peers:[]};$('#pnote').textContent=PE.note||'';
+ const prow=[];PE.peers.forEach(x=>x.rows.forEach((r,i)=>{let g=r.g,to=r.to,fr=r.from;if(r.dyn=='topco_sep_nov'){const s9=avgMT(D.topco,'ALL','2026-09'),lm=D.topco.dates[D.topco.dates.length-1].slice(0,7),sn=avgMT(D.topco,'ALL',lm);fr=nf(s9)+' (9월 평균)';to=nf(sn)+` (${+lm.slice(5)}월 평균)`;g=(sn/s9-1)*100}
+  prow.push({peer:i?'':x.name,reg:i?'':x.region,metric:r.metric,from:fr,to,g,per:r.period,calc:r.calc||'',src:i?'':x.src})}));
+ table($('#ptab'),[{k:'peer',l:'피어'},{k:'reg',l:'지역'},{k:'metric',l:'지표'},{k:'from',l:'이전'},{k:'to',l:'최근'},{k:'g',l:'증가율',n:1,f:v=>v==null?'—':pct(v),cl:cls},{k:'per',l:'기간'}],prow);
+ $('#ptab').insertAdjacentHTML('beforeend',`<ul class="def" style="margin-top:8px;font-size:12px">${PE.peers.map(x=>`<li><b>${esc(x.name)}</b> · ${esc(x.type)} · ${esc(x.src)}${x.rows.filter(r=>r.calc).map(r=>` · ${esc(r.metric)}: ${esc(r.calc)}`).join('')}</li>`).join('')}</ul>`);
+ const pc=PE.cases||{};$('#pcase').innerHTML=`<div class="tw"><table><thead><tr><th>케이스</th><th>기준 피어</th><th class="n">MAU</th><th class="n">전환율</th><th class="n">ARPPU</th><th class="n">매출 배수</th><th>근거</th></tr></thead><tbody>${['Bear','Base','Bull'].map(c=>{const q=DEF.cases[c];return`<tr><td>${c}</td><td>${esc((pc[c]||{}).label||'')}</td><td class="n">${pct(q.mauG)}</td><td class="n">×${nf(q.conv,2)}</td><td class="n">${pct(q.arppuG)}</td><td class="n">${nf((1+q.mauG/100)*q.conv*(1+q.arppuG/100),2)}배</td><td class="d">${esc((pc[c]||{}).why||'')}</td></tr>`}).join('')}</tbody></table></div><p class="cap" style="margin-top:6px">아래 케이스 입력의 C 행 기본값. Bear MAU는 탑툰챗 트래커로 매일 갱신</p>`;
+ $('#creset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));save();build()};build()};
+
+/* ---------- 공용 ---------- */
+const T=D.topco,EF=DE.fin,R=DE.rep,PX=DE.price;
+const REGS=['KR','JP','TW','GLOBAL'],RN={KR:'국내',JP:'일본',TW:'대만',GLOBAL:'북미·글로벌',ALL:'전체'};
+const rd=r=>T.dates.map((d,i)=>[d,T.regions[r].dS[i]]).filter(x=>x[1]!=null);
+const avgIn=(r,f,key='dS')=>{const v=T.dates.map((d,i)=>[d,T.regions[r][key][i]]).filter(([d,x])=>f(d)&&x!=null).map(x=>x[1]);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+const avgM=(r,m,key)=>avgIn(r,d=>d.startsWith(m),key);
+const Q4=d=>d>='2026-10-01'&&d<='2026-12-31';
+const LASTD=T.dates[T.dates.length-1];
+const last7=r=>avgIn(r,d=>(new Date(LASTD)-new Date(d))/864e5<7);
+const pxN=PX.c.length,PXL=PX.c[pxN-1],PXCHG=(PXL/PX.c[pxN-2]-1)*100,CAP=PXL*EF.shares/1e8;
+const pxDate=s=>`${s.slice(4,6)}/${s.slice(6)}`;
+const LTM_OP=EF.op.slice(EF.est_from-4,EF.est_from).reduce((a,b)=>a+b,0);
+const HY=R.reports[0];
+const segN=(id,list,cur,cb)=>{const el=$(id);el.innerHTML=list.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');const set=v=>{el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));cb(v)};el.querySelectorAll('button').forEach(b=>b.onclick=()=>set(b.dataset.v));set(cur)};
+
+/* ---------- 탑툰챗 ---------- */
+RENDER.chat=()=>{const h=$('#p-chat'),K=EF.kpi;
+ h.innerHTML=`<div class="page-head"><h1>탑툰챗 · 국가별 세션</h1><p>공개 트래커(<a href="${esc(T.source)}" target="_blank" rel="noopener">rsm0kk.github.io/toptoonchat</a>) 스냅샷 ${esc(T.snapshot)} · 본지표(이상 ID 제외) · 세션 = 새로 시작된 대화 수(chatCount), 하루 값은 24h 환산</p></div>
+ <div class="kpis">${['ALL'].concat(REGS).map(r=>{const a=last7(r),s=avgM(r,'2026-09');return`<div class="kpi"><div class="l">${RN[r]} 하루 세션 (최근 7일)</div><div class="v">${nf(a)}</div><div class="s">9월 ${nf(s)} 대비 <b class="${cls(a-s)}">${pct((a/s-1)*100)}</b> · 누적 ${nf(T.regions[r].cumS[T.regions[r].cumS.length-1])}</div></div>`}).join('')}</div>
+ <div id="cf1"></div><div class="two"><div id="cf2"></div><div class="card"><h2>월 평균 하루 세션</h2><p class="cap">9월 대비 변화. 12월은 진행 중</p><div id="cmon"></div></div></div>
+ <div class="two"><div class="card"><h2>조회 → 세션 전환율 (국가별, 일별)</h2><p class="cap">캐릭터 페이지 조회 중 대화 시작 비율. 결제 전환율 아님</p><div class="ch-box"><canvas id="ccv"></canvas></div></div>
+ <div class="card"><h2>회사 공개 지표</h2><p class="cap">${esc(K.mau_src)} · ${esc(K.turns_src)}</p><div class="ch-box"><canvas id="ckp"></canvas></div><p class="cap" style="margin-top:6px">ARPPU 탑툰챗 ${K.arppu.chat}만 원 vs 탑툰 ${K.arppu.toptoon}만 원 (${nf(K.arppu.chat/K.arppu.toptoon,1)}배) · 탑툰 가입자 ${nf(K.subs)}만 명</p></div></div>
+ <details class="card"><summary><b>원 트래커 일일 요약 (펼치기)</b></summary><pre style="white-space:pre-wrap;font:12.5px/1.6 inherit;margin:0;color:var(--sub)">${esc((T.digest||'').replace(/\*\*/g,'').replace(/`/g,''))}</pre></details>`;
+ flowCard($('#cf1'),{title:'탑툰챗 세션 (국가별, 일별·주별)',unit:'건',mode:'w',cap:'주별 = 주간 합(부분 주는 7일 환산)',series:REGS.map(r=>({label:RN[r],daily:rd(r)}))});
+ flowCard($('#cf2'),{title:'탑툰챗 전체 세션',unit:'건',cap:'4개 지역 합',series:[{label:'전체',daily:rd('ALL')}]});
+ const ms=[...new Set(T.dates.map(d=>d.slice(0,7)))];
+ table($('#cmon'),[{k:'r',l:'지역'}].concat(ms.map(m=>({k:m,l:+m.slice(5)+'월',n:1,f:v=>nf(v)}))).concat([{k:'chg',l:'9월→최근 월',n:1,f:v=>pct(v),cl:cls}]),
+  ['ALL'].concat(REGS).map(r=>{const o={r:RN[r]};ms.forEach(m=>o[m]=avgM(r,m));const lm=ms.filter(m=>m<LASTD.slice(0,7)||ms.length<2).pop()||ms[ms.length-1];o.chg=(o[lm]/o['2026-09']-1)*100;return o}),{k:'2026-09'});
+ const P=PAL(),lab=T.dates.map(d=>d.slice(5));
+ chart('ccv',{type:'line',data:{labels:lab,datasets:REGS.map((r,j)=>({label:RN[r],data:T.regions[r].convDay,borderColor:P[j],pointRadius:0,borderWidth:1.5,spanGaps:true}))},options:{scales:{x:{ticks:{maxTicksLimit:8}},y:{ticks:{callback:v=>v+'%'}}}}});
+ const kl=['2026-03','2026-06','2026-08','2026-09'],mau=Object.fromEntries(K.mau),tu=Object.fromEntries(K.turns);
+ chart('ckp',{data:{labels:kl.map(x=>+x.slice(5)+'월'),datasets:[{type:'bar',label:'월간 채팅 이용량(원문 단위)',data:kl.map(x=>tu[x]??null),backgroundColor:P[0]+'cc',yAxisID:'y'},{type:'line',label:'방문 MAU(만 명)',data:kl.map(x=>mau[x]??null),borderColor:P[1],backgroundColor:P[1],spanGaps:true,yAxisID:'y1'}]},options:{scales:{y:{ticks:{callback:v=>nf(v)}},y1:{position:'right',grid:{drawOnChartArea:false}}}}})};
+
+/* ---------- 캐릭터 ---------- */
+RENDER.chars=()=>{const h=$('#p-chars');
+ h.innerHTML=`<div class="page-head"><h1>탑툰챗 캐릭터별</h1><p>스냅샷 ${esc(T.snapshot)} · 세션 = 시작된 대화 수, 조회 = 페이지 진입, 전환율 = 세션÷조회 · 7일 세션은 이 트래커가 쌓은 스냅샷 차이 · '이상 ID'는 원 트래커가 조회 이상으로 본지표에서 뺀 캐릭터</p></div>
+ <div class="bar"><span class="lbl">국가</span><div class="seg" id="treg">${REGS.map(r=>`<button data-r="${r}">${RN[r]}</button>`).join('')}</div><label class="lbl" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="tex"> 이상 ID 포함</label></div><div id="tchars"></div>`;
+ let reg='KR';const draw=()=>{h.querySelectorAll('#treg button').forEach(b=>b.classList.toggle('on',b.dataset.r==reg));
+  const rows=(T.chars||[]).filter(c=>c.r==reg&&($('#tex').checked||!c.ex)).map(c=>{const th=DE.thumbs[String(c.id)]||{};return Object.assign({},c,{avg:c.dsl?c.cumS/c.dsl:null,img:th.img?`img/topco/${c.id}.jpg`:null,like:th.like,genre:c.cohort,w7:DE.topco_d7[c.r+'-'+c.id]})});
+  cardView($('#tchars'),{rows,filters:[...new Set(rows.map(c=>c.cohort))],
+   sorts:[['dS','24h 세션'],['w7','7일 세션'],['cumS','누적 세션'],['avg','출시 후 일평균'],['cumV','누적 조회'],['conv','전환율'],['dsl','출시 경과일','asc']],
+   card:c=>`<a class="wc" href="https://chat.toptoon.com/detail/character/${c.id}" target="_blank" rel="noopener"><div class="im">${img(c.img,c.name)}<span class="rk">${esc(c.name)}</span>${c.ex?'<span class="ch" style="color:var(--up)">이상 ID</span>':''}</div>
+    <div class="bd"><div class="g"><span class="chip">${esc(String(c.cohort||'').replace(/_/g,' '))}</span><span class="chip">${nf(c.dsl)}일차</span></div>
+    <div class="m"><span>누적 세션</span><b>${nf(c.cumS)}</b><span>24h 세션</span><b>${nf(c.dS,1)}</b><span>7일 세션</span><b>${c.w7==null?'수집 중':nf(c.w7)}</b><span>일평균</span><b>${nf(c.avg,1)}</b><span>누적 조회</span><b>${nf(c.cumV)}</b><span>전환율</span><b>${nf(c.conv,1)}%</b></div></div></a>`,
+   cols:[{k:'name',l:'캐릭터'},{k:'cohort',l:'코호트'},{k:'dsl',l:'경과일',n:1,f:v=>nf(v)},{k:'cumS',l:'누적 세션',n:1,f:v=>nf(v)},{k:'dS',l:'24h 세션',n:1,f:v=>nf(v,1)},{k:'w7',l:'7일 세션',n:1,f:v=>nf(v)},{k:'avg',l:'일평균',n:1,f:v=>nf(v,1)},{k:'cumV',l:'누적 조회',n:1,f:v=>nf(v)},{k:'conv',l:'전환율',n:1,f:v=>nf(v,1)+'%'},{k:'convCum',l:'누적 전환율',n:1,f:v=>nf(v,1)+'%'}]})};
+ h.querySelectorAll('#treg button').forEach(b=>b.onclick=()=>{reg=b.dataset.r;draw()});$('#tex').onchange=draw;draw()};
+
+/* ---------- 탑툰 웹툰 랭킹 ---------- */
+const TABN={weekly:'주간',monthly:'월간',yearly:'연간'};
+RENDER.tt=()=>{const h=$('#p-tt');const W=DE.rank;
+ h.innerHTML=`<div class="page-head"><h1>탑툰 웹툰 · 랭킹 Top100</h1><p>toptoon.com 랭킹(로그인 없이 공개) 주간·월간·연간 Top100과 작품별 누적 조회수. 조회수는 만 단위 반올림 공개값이라 하루 증분은 10만 이상 작품에서 1만 단위로 끊겨 보임 · 증분은 20시간 이상 떨어진 두 스냅샷의 공통 작품만, 24h 환산</p></div>
+ <div class="kpis">${Object.keys(TABN).map(k=>{const R2=W[k],L=R2.series.length?R2.series[R2.series.length-1][1]:null,dv=R2.dv_daily.length?R2.dv_daily[R2.dv_daily.length-1][1]:null;return`<div class="kpi"><div class="l">${TABN[k]} Top100 누적 조회 합</div><div class="v">${nf(L/1e4)}만</div><div class="s">하루 증분 ${dv==null?'수집 2일차부터':nf(dv/1e4,1)+'만'} · 스냅샷 ${R2.nsnap||0}회</div></div>`}).join('')}</div>
+ <div id="wf"></div>
+ <div class="bar"><span class="lbl">랭킹</span><div class="seg" id="wtab"></div><span class="muted" id="wcnt" style="margin-left:auto"></span></div><div class="card"><div id="wt"></div></div>`;
+ flowCard($('#wf'),{title:'탑툰 Top100 하루 조회 증분',unit:'회',cap:'주간 Top100 공통 작품 기준 (만 단위 반올림 값의 차이)',series:[{label:'주간 Top100',daily:W.weekly.dv_daily}]});
+ segN('#wtab',Object.entries(TABN),'weekly',k=>{const R2=W[k];$('#wcnt').textContent=`${R2.items.length}개 · ${String(R2.last||'').replace('T',' ').slice(0,16)}`;
+  table($('#wt'),[{k:'rank',l:'순위',n:1},{k:'drank',l:'순위 변동',n:1,f:(v,x)=>x.new?'<span class="up">NEW</span>':v==null?'—':v>0?`<span class="up">▲${v}</span>`:v<0?`<span class="down">▼${-v}</span>`:'–'},{k:'title',l:'작품',f:(v,x)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(v)}</a>`},{k:'views',l:'누적 조회',n:1,f:v=>nf(v)},{k:'dv',l:'하루 증분',n:1,f:v=>v==null?'—':nf(v)},{k:'paid',l:'회차',n:1},{k:'done',l:'상태',f:v=>v?'완결':'연재'}],R2.items,{k:'rank',dir:'asc'})})};
+
+/* ---------- 실적 ---------- */
+RENDER.efin=()=>{const h=$('#p-efin'),P=PAL(),E=EF.est_from;
+ h.innerHTML=`<div class="page-head"><h1>분기 실적 (억원, 연결)</h1><p>1Q25~3Q26 DART · 4Q26E 한양 · 국내·해외는 DS 표(2025)와 한양 본문(2026) · 탑툰챗은 DS 그림 판독(1Q·2Q26)과 한양 비중으로 계산(3Q26)</p></div>
+ <div class="two"><div class="card"><h2>매출과 영업이익</h2><div class="ch-box"><canvas id="ef1"></canvas></div></div><div class="card"><h2>국내 · 일본 · 기타 해외</h2><div class="ch-box"><canvas id="ef2"></canvas></div></div></div>
+ <div class="two"><div class="card"><h2>탑툰챗 매출 (국내)</h2><p class="cap">${EF.chat_src.filter(Boolean).map((s,i)=>EF.Q[4+i]+' '+s).join(' · ')}</p><div class="ch-box"><canvas id="ef3"></canvas></div></div><div class="card"><h2>연간</h2><p class="cap">${esc(EF.ann.src)}</p><div class="ch-box"><canvas id="ef4"></canvas></div></div></div>
+ <div class="card"><h2>분기 표</h2><div id="ef5"></div></div>`;
+ const lab=EF.Q;
+ chart('ef1',{data:{labels:lab,datasets:[{type:'bar',label:'매출',data:EF.rev,backgroundColor:EF.rev.map((_,i)=>i>=E?P[0]+'55':P[0]+'cc'),yAxisID:'y'},{type:'bar',label:'영업이익',data:EF.op,backgroundColor:EF.op.map((_,i)=>i>=E?P[1]+'55':P[1]),yAxisID:'y'},{type:'line',label:'OPM(%)',data:EF.op.map((o,i)=>o/EF.rev[i]*100),borderColor:P[4],backgroundColor:P[4],yAxisID:'y1'}]},options:{scales:{y:{},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}}}});
+ const L7=lab.slice(0,E);
+ chart('ef2',{type:'bar',data:{labels:L7,datasets:[{label:'국내',data:EF.dom.slice(0,E),backgroundColor:P[0]},{label:'일본',data:EF.jp.slice(0,E),backgroundColor:P[1]},{label:'해외(일본 외 / 2025는 해외 전체)',data:EF.ovs.slice(0,E).map((v,i)=>EF.jp[i]!=null?v-EF.jp[i]:v),backgroundColor:P[2]}]},options:{scales:{x:{stacked:true},y:{stacked:true}}}});
+ chart('ef3',{data:{labels:lab.slice(4,E),datasets:[{type:'bar',label:'탑툰챗(억)',data:EF.chat.slice(4,E),backgroundColor:P[3],yAxisID:'y'},{type:'line',label:'국내 매출 중 비중(%)',data:EF.chat.slice(4,E).map((c,i)=>c/EF.dom[4+i]*100),borderColor:P[4],backgroundColor:P[4],yAxisID:'y1'}]},options:{scales:{y:{},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}}}});
+ chart('ef4',{data:{labels:EF.ann.Y,datasets:[{type:'bar',label:'매출',data:EF.ann.rev,backgroundColor:EF.ann.Y.map(y=>y.endsWith('E')?P[0]+'55':P[0]+'cc')},{type:'bar',label:'영업이익',data:EF.ann.op,backgroundColor:EF.ann.Y.map(y=>y.endsWith('E')?P[1]+'55':P[1])}]}});
+ const row=(l,a,d=1,f)=>Object.assign({l},Object.fromEntries(lab.map((q,i)=>[q,f?f(i):a[i]])));
+ const rows=[row('매출',EF.rev),row('YoY(%)',null,1,i=>i>=4?(EF.rev[i]/EF.rev[i-4]-1)*100:null),row('판관비',EF.sga),row('영업이익',EF.op),row('OPM(%)',null,1,i=>EF.op[i]/EF.rev[i]*100),row('순이익',EF.np),row('국내',EF.dom),row('일본',EF.jp),row('해외 계',EF.ovs),row('탑툰챗(국내)',EF.chat)];
+ h.querySelector('#ef5').innerHTML=`<div class="tw"><table><thead><tr><th>항목</th>${lab.map(q=>`<th class="n">${q}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${r.l}</td>${lab.map(q=>`<td class="n ${r.l.includes('%')?cls(r[q]):''}">${r[q]==null?'—':nf(r[q],1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
+
+/* ---------- 리포트·추정 ---------- */
+RENDER.erep=()=>{const h=$('#p-erep'),e26=HY.est['2026E'],e27=HY.est['2027E'],op9=EF.op.slice(4,7).reduce((a,b)=>a+b,0);
+ h.innerHTML=`<div class="page-head"><h1>리포트·추정</h1><p>최근 리포트 3건의 숫자와 요지 · 밸류는 현재 주가 ${nf(PXL)}원(시총 ${nf(CAP)}억, 보통주 ${nf(EF.shares/1e4)}만 주)으로 다시 계산</p></div>
+ <div class="two"><div class="card"><h2>밸류 다시 계산</h2><div id="rv"></div><p class="cap" style="margin-top:8px">교환사채 500만 주(교환가 2,600원) 미반영. 2025A 순현금 약 ${nf(EF.bs_2025.cash+EF.bs_2025.st_fin-EF.bs_2025.st_debt)}억(현금 ${EF.bs_2025.cash}+단기금융 ${EF.bs_2025.st_fin}−단기차입 ${EF.bs_2025.st_debt})</p></div>
+ <div class="card"><h2>2026 영업이익 맞춰 보기</h2><div id="r26"></div></div></div>
+ <div id="rcards"></div><div class="card"><h2>일정·이벤트</h2><div id="rev"></div></div>`;
+ table($('#rv'),[{k:'b',l:'기준'},{k:'op',l:'영업이익(억)',n:1,f:v=>nf(v,1)},{k:'np',l:'순이익(억)',n:1,f:v=>nf(v,1)},{k:'por',l:'POR',n:1,f:v=>nf(v,1)+'배'},{k:'per',l:'PER',n:1,f:v=>v==null?'—':nf(v,1)+'배'}],[
+  {b:'최근 4분기 (4Q25~3Q26)',op:LTM_OP,np:EF.np.slice(3,7).reduce((a,b)=>a+b,0),por:CAP/LTM_OP,per:CAP/EF.np.slice(3,7).reduce((a,b)=>a+b,0)},
+  {b:'3Q26 × 4',op:EF.op[6]*4,np:EF.np[6]*4,por:CAP/(EF.op[6]*4),per:CAP/(EF.np[6]*4)},
+  {b:'한양 2026E',op:e26.op,np:e26.np,por:CAP/e26.op,per:CAP/e26.np},
+  {b:'한양 2027E',op:e27.op,np:e27.np,por:CAP/e27.op,per:CAP/e27.np}]);
+ table($('#r26'),[{k:'h',l:'하우스'},{k:'y',l:'2026E 영업이익'},{k:'q4',l:'필요한 4Q26',n:1},{k:'vs',l:'3Q26 33.8억 대비'}],[
+  {h:'한양 (12/02)',y:nf(e26.op,1)+'억',q4:nf(e26.op-op9,1)+'억',vs:pct(((e26.op-op9)/EF.op[6]-1)*100)},
+  {h:'DS (11/09)',y:'90~100억',q4:`${nf(90-op9,1)}~${nf(100-op9,1)}억`,vs:`${pct(((90-op9)/EF.op[6]-1)*100)} ~ ${pct(((100-op9)/EF.op[6]-1)*100)}`}]);
+ $('#r26').insertAdjacentHTML('beforeend',`<p class="cap" style="margin-top:8px">9M26 영업이익 ${nf(op9,1)}억(DART). 두 하우스 모두 4Q는 3Q보다 낮게 봄 — 일본 마케팅 확대(한양)</p>`);
+ $('#rcards').innerHTML=R.reports.map(r=>`<div class="card"><h2>${esc(r.house)} · ${esc(r.date)} · ${esc(r.title)}</h2><p class="cap">${esc(r.analyst)} · 의견 ${esc(r.rating)}${r.price?` · 당시 주가 ${nf(r.price)}원, 시총 ${nf(r.cap)}억`:''}${r.multiples?' · '+esc(r.multiples):''}</p>
+  <ul class="def">${r.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${r.watch?`<p class="cap" style="margin:8px 0 0"><b>볼 숫자</b> · ${esc(r.watch)}</p>`:''}</div>`).join('');
+ table($('#rev'),[{k:'d',l:'시기'},{k:'e',l:'내용'}],R.events.map(([d,e])=>({d,e})),{k:'d'})};
+
+/* ---------- 앱 ---------- */
+RENDER.eapps=()=>{const h=$('#p-eapps'),A=DE.apps||[];
+ h.innerHTML=`<div class="page-head"><h1>앱스토어 (판매자 TOPCO CO.,LTD)</h1><p>탑툰·탑톡(단독 AI 챗, 2026-11-03 출시)·DAYcomics의 국가별 평점 수. 성인 앱이라 구글플레이에는 없음 → iOS만. 평점 수 증가는 다운로드의 느린 대리 지표</p></div>
+ <div class="card"><h2>최신</h2><div id="a1"></div></div><div class="card"><h2>평점 수 추이</h2><p class="cap">수집 2일차부터 선이 그려짐</p><div class="ch-box"><canvas id="a2"></canvas></div></div>`;
+ const rows=A.map(a=>{const L=a.pts[a.pts.length-1],F0=a.pts[0];return{name:a.name,cc:a.cc.toUpperCase(),rc:L[1],rt:L[2],ver:L[3],d:L[1]-F0[1],since:F0[0]}});
+ table($('#a1'),[{k:'name',l:'앱'},{k:'cc',l:'국가'},{k:'rc',l:'평점 수',n:1,f:v=>nf(v)},{k:'rt',l:'평균',n:1,f:v=>nf(v,2)},{k:'d',l:'수집 후 증가',n:1,f:v=>sg(v),cl:cls},{k:'since',l:'수집 시작'},{k:'ver',l:'버전'}],rows,{k:'rc'});
+ const days=[...new Set(A.flatMap(a=>a.pts.map(p=>p[0])))].sort(),P=PAL();
+ chart('a2',{type:'line',data:{labels:days.map(d=>d.slice(5)),datasets:A.filter(a=>a.pts[a.pts.length-1][1]>0).map((a,j)=>{const m=Object.fromEntries(a.pts.map(p=>[p[0],p[1]]));return{label:a.name+' '+a.cc.toUpperCase(),data:days.map(d=>m[d]??null),borderColor:P[j%6],pointRadius:2,spanGaps:true}})}})};
+
+/* ---------- 주가 ---------- */
+RENDER.eprice=()=>{const p=PX,h=$('#p-eprice');const n=p.c.length;
+ h.innerHTML=`<div class="page-head"><h1>주가 · 134580 (KOSDAQ)</h1><p>일봉 · 네이버 증권, 매일 갱신 · 리포트 날짜 표시 · <a href="https://finance.naver.com/item/main.naver?code=134580" target="_blank" rel="noopener">네이버 증권에서 열기 ↗</a></p></div>
+ <div class="card"><div class="bar" style="box-shadow:none;border:0;padding:0;margin-bottom:8px"><div class="seg" id="erng">${[['1M',22],['3M',66],['6M',130],['1Y',250],['3Y',9999]].map(([l,v])=>`<button data-v="${v}">${l}</button>`).join('')}</div><span class="muted" id="erngst" style="margin-left:auto"></span></div>
+ <div class="ch-box tall"><canvas id="epx1"></canvas></div><div class="ch-box" style="height:120px"><canvas id="epx2"></canvas></div></div>`;
+ const rdt=Object.fromEntries(R.reports.map(r=>[r.date.replace(/-/g,''),r.house]));
+ function draw(k){const i0=Math.max(0,n-k);const d=p.d.slice(i0),c=p.c.slice(i0),v=p.vol.slice(i0).map((x,i)=>x*c[i]/1e8);
+  $('#erngst').innerHTML=`${d[0].slice(2,4)}.${d[0].slice(4,6)}.${d[0].slice(6)} → ${nf(c[c.length-1])}원 <b class="${cls(c[c.length-1]-c[0])}">${pct((c[c.length-1]/c[0]-1)*100)}</b> · 고 ${nf(Math.max(...c))} / 저 ${nf(Math.min(...c))}`;
+  const lab=d.map(x=>`${x.slice(2,4)}.${x.slice(4,6)}.${x.slice(6)}`);
+  chart('epx1',{type:'line',data:{labels:lab,datasets:[{label:'종가',data:c,borderColor:PAL()[0],pointRadius:d.map(x=>rdt[x]?5:0),pointBackgroundColor:PAL()[4],borderWidth:1.6,fill:{target:'origin'},backgroundColor:'rgba(49,130,246,.08)'}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{afterLabel:ctx=>rdt[d[ctx.dataIndex]]?'리포트: '+rdt[d[ctx.dataIndex]]:''}}},scales:{x:{ticks:{maxTicksLimit:8}},y:{ticks:{callback:v=>nf(v)}}}}});
+  chart('epx2',{type:'bar',data:{labels:lab,datasets:[{label:'거래대금(억)',data:v,backgroundColor:PAL()[5]}]},options:{plugins:{legend:{display:false}},scales:{x:{display:false},y:{ticks:{maxTicksLimit:3}}}}});
+  h.querySelectorAll('#erng button').forEach(b=>b.classList.toggle('on',+b.dataset.v==k))}
+ h.querySelectorAll('#erng button').forEach(b=>b.onclick=()=>draw(+b.dataset.v));draw(250)};
+
+
+/* ---------- 엔키 4Q26 연결 모델 (백테스트로 맞춘 탄력도) ---------- */
+const BT=D.bt;
+const BJ0=BT.quarter_moves[2].idx?BT.quarter_moves[2].co/BT.quarter_moves[2].idx:0;
+const LINK_DEF={bk:+BT.beta_chat.toFixed(2),bj:+BJ0.toFixed(3),chat:EF.chat[6],dom:+(EF.dom[6]-EF.chat[6]).toFixed(1),jp:EF.jp[6],oth:+(EF.rev[6]-EF.dom[6]-EF.jp[6]).toFixed(1),opm:+(HY.est['4Q26E'].op/HY.est['4Q26E'].rev*100).toFixed(1)};
+function linkLoad(){let S;try{S=JSON.parse(localStorage.getItem('cc_link2'))}catch(e){}return Object.assign({},LINK_DEF,S||{})}
+function linkModel(S){const kr=BT.q4.kr/100,jp=BT.q4.jp/100;const chat=S.chat*(1+S.bk*kr),jpr=S.jp*(1+S.bj*jp),dom=S.dom+chat,rev=dom+jpr+S.oth;return{kr,jp,chat,jpr,dom,rev,op:rev*S.opm/100}}
+RENDER.elink=()=>{const h=$('#p-elink'),K=EF.kpi,hy4=HY.est['4Q26E'],qm=BT.quarter_moves;
+ const s9=avgM('ALL','2026-09')*30,t9=Object.fromEntries(K.turns)['2026-09'];
+ h.innerHTML=`<div class="page-head"><h1>엔키AX 4Q26 추정 · 활동지수 → 매출</h1><p>3Q26 실적에서 출발해, 4Q 주간 활동지수가 3Q 평균보다 얼마나 변했는지를 2Q→3Q 백테스트로 맞춘 탄력도만큼 매출에 반영. 입력은 이 브라우저에 저장</p></div>
+ <div class="card note">탄력도 근거(백테스트) · 국내 지수 2Q→3Q ${pct(qm[0].idx)} vs 탑툰챗 매출 ${pct(qm[0].co)} → ${nf(BT.beta_chat,2)} · 일본 지수 ${pct(qm[2].idx)} vs 일본 법인 매출 ${pct(qm[2].co)} → ${nf(BJ0,3)}(일본 매출 대부분이 웹툰이라 작음) · 4Q는 ${BT.q4.weeks}주 경과, 국내 ${pct(BT.q4.kr)} · 일본 ${pct(BT.q4.jp)}</div>
+ <div class="card"><h2>입력</h2><div class="fin-in">${[['bk','국내 챗 탄력도 (매출%/지수%)'],['bj','일본 탄력도'],['chat','3Q26 국내 챗 매출(억)'],['dom','국내 웹툰(비챗) 4Q(억)'],['jp','3Q26 일본 매출(억)'],['oth','기타 해외 4Q(억)'],['opm','4Q 영업이익률(%)']].map(([k,l])=>`<label>${l}<input type="number" step="any" data-k="${k}"></label>`).join('')}</div>
+  <button class="dir" id="lreset">기본값으로</button></div>
+ <div class="two"><div class="card"><h2>4Q26 추정 vs 한양</h2><div id="lout"></div></div><div class="card"><h2>분기 매출 구성 (억원)</h2><div class="ch-box"><canvas id="lch"></canvas></div></div></div>
+ <div class="card"><h2>단위 점검</h2><div id="lchk"></div></div>`;
+ const box=h.querySelectorAll('[data-k]');let S=linkLoad();
+ const draw=()=>{const M=linkModel(S);box.forEach(i=>i.value=+(+S[i.dataset.k]).toFixed(3));const op9=EF.op.slice(4,7).reduce((a,b)=>a+b,0);
+  table($('#lout'),[{k:'item',l:'항목'},{k:'calc',l:'계산'},{k:'v',l:'추정(억)',n:1,f:v=>nf(v,1)},{k:'hy',l:'한양(억)',n:1,f:v=>nf(v,1)},{k:'d',l:'차이',n:1,f:v=>pct(v),cl:cls}],[
+   {item:'국내 탑툰챗',calc:`${nf(S.chat,1)} × (1 + ${nf(S.bk,2)} × ${pct(M.kr*100)})`,v:M.chat,d:(M.chat/EF.chat[6]-1)*100},
+   {item:'국내 합계',calc:`비챗 ${nf(S.dom,1)} + 챗`,v:M.dom,d:(M.dom/EF.dom[6]-1)*100},
+   {item:'일본',calc:`${nf(S.jp,1)} × (1 + ${nf(S.bj,3)} × ${pct(M.jp*100)})`,v:M.jpr,d:(M.jpr/EF.jp[6]-1)*100},
+   {item:'매출',calc:'국내 + 일본 + 기타 해외',v:M.rev,hy:hy4.rev,d:(M.rev/hy4.rev-1)*100},
+   {item:'영업이익',calc:`매출 × ${nf(S.opm,1)}%`,v:M.op,hy:hy4.op,d:(M.op/hy4.op-1)*100},
+   {item:'2026 영업이익',calc:`9M ${nf(op9,1)} + 4Q`,v:op9+M.op,hy:HY.est['2026E'].op}]);
+  $('#lout').insertAdjacentHTML('beforeend',`<p class="cap" style="margin-top:6px">'차이': 챗·국내·일본은 3Q26 대비, 매출·영업이익은 한양 4Q26E 대비. 참고로 일별 세션(9월 → 4Q 평균 ${pct((avgIn('KR',Q4)/avgM('KR','2026-09')-1)*100)})을 같은 탄력도로 넣으면 챗 ${nf(S.chat*(1+S.bk*(avgIn('KR',Q4)/avgM('KR','2026-09')-1)),1)}억</p>`);
+  const P=PAL(),q=EF.Q.slice(4,7).concat(['4Q26 추정']);
+  chart('lch',{type:'bar',data:{labels:q,datasets:[{label:'국내 비챗',data:[4,5,6].map(i=>EF.dom[i]-EF.chat[i]).concat([S.dom]),backgroundColor:P[5]},{label:'탑툰챗(국내)',data:[EF.chat[4],EF.chat[5],EF.chat[6],M.chat],backgroundColor:P[0]},{label:'일본',data:[EF.jp[4],EF.jp[5],EF.jp[6],M.jpr],backgroundColor:P[1]},{label:'기타 해외',data:[4,5,6].map(i=>EF.rev[i]-EF.dom[i]-EF.jp[i]).concat([S.oth]),backgroundColor:P[2]}]},options:{scales:{x:{stacked:true},y:{stacked:true}}}})};
+ box.forEach(i=>i.onchange=()=>{S[i.dataset.k]=+i.value;localStorage.setItem('cc_link2',JSON.stringify(S));draw();pages.sum=0});
+ $('#lreset').onclick=()=>{S=Object.assign({},LINK_DEF);localStorage.removeItem('cc_link2');draw();pages.sum=0};draw();
+ table($('#lchk'),[{k:'q',l:'질문'},{k:'a',l:'계산'},{k:'so',l:'읽는 법'}],[
+  {q:'월간 채팅 이용량 단위',a:`원문 '천만 턴'이면 턴당 ${nf(K.chat_monthly*1e8/(t9*1e7),2)}원, '만 턴'이면 턴당 ${nf(K.chat_monthly*1e8/(t9*1e4),0)}원`,so:'티즈 턴당 40~50원과 견주면 \'만 턴\'일 가능성이 큼'},
+  {q:'세션당 턴',a:`9월 세션 약 ${nf(s9)}건 · 만 턴 기준 세션당 ${nf(t9*1e4/s9,0)}턴`,so:'공개 캐릭터만 잡혀 실제 세션보다 적을 수 있음'},
+  {q:'지수와 턴이 엇갈린 달',a:`6월→9월 국내 지수 ${pct(BT.month_moves[0].idx_kr)} vs 채팅 이용량 ${pct(BT.month_moves[0].co)}`,so:'지수는 새 대화 중심이라 기존 대화가 길어지는 증가를 덜 잡음 → 추정은 하단 쪽으로 기울 수 있음'},
+  {q:'결제자 수',a:`월 10억 ÷ ARPPU 5.4만 원 ≈ ${nf(K.chat_monthly*1e8/(K.arppu.chat*1e4)/1e4,1)}만 명`,so:`방문 MAU 48만 명의 약 ${nf(K.chat_monthly*1e8/(K.arppu.chat*1e4)/480000*100,1)}%`}]);
+ $('#lchk').querySelectorAll('td').forEach(td=>td.style.whiteSpace='normal')};
+
+/* ---------- 요약 ---------- */
+const K_SH=37071266;
+RENDER.sum=()=>{const h=$('#p-sum');const kp=DK.price,kn=kp.c.length,kpx=kp.c[kn-1],kchg=(kpx/kp.c[kn-2]-1)*100;
+ const I=KF.fs.IS,KQ=KF.fs.Q,kl=KQ.length-1,KB=estModel(estLoad()).Base,L=DK.lezhin;
+ const M=linkModel(linkLoad()),hy4=HY.est['4Q26E'],e27=HY.est['2027E'],qm=BT.quarter_moves;
+ const best=BT.price.reduce((a,b)=>b.r!=null&&(!a||Math.abs(b.r)>Math.abs(a.r))?b:a,null);
+ const kpi=(go,l,v,s)=>`<button class="kpi" data-go="${go}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></button>`;
+ h.innerHTML=`<div class="page-head"><h1>캐릭터챗 트래커</h1><p>웹툰 IP 위에 AI 캐릭터챗을 붙인 두 회사 — 키다리스튜디오(티즈, 2026.10 출시)·엔키AX(탑툰챗, 2026.03 출시). 공개 웹·앱 지표를 매일 받아 매출군에 잇고, 백테스트로 지표가 실적·주가와 얼마나 맞았는지 확인. 카드를 누르면 해당 탭</p></div>
+ <h2 class="sec">엔키AX (134580) · 탑툰챗</h2>
+ <div class="kpis">
+  ${kpi('eprice',`주가 (${pxDate(PX.d[pxN-1])})`,nf(PXL)+'원',`<span class="${cls(PXCHG)}">${pct(PXCHG)}</span> · 시총 ${nf(CAP)}억 · POR ${nf(CAP/LTM_OP,1)}배`)}
+  ${kpi('chat','국내 활동지수 4Q vs 3Q',`<span class="${cls(BT.q4.kr)}">${pct(BT.q4.kr)}</span>`,`일본 ${pct(BT.q4.jp)} · 4Q ${BT.q4.weeks}주 경과 · 공개 트래커`)}
+  ${kpi('elink','4Q26 매출 추정',nf(M.rev,1)+'억',`한양 ${nf(hy4.rev,1)}억 대비 <b class="${cls(M.rev-hy4.rev)}">${pct((M.rev/hy4.rev-1)*100)}</b> · 챗 ${nf(M.chat,1)}억`)}
+  ${kpi('efin','3Q26 매출 / 영업이익',`${nf(EF.rev[6],1)} / ${nf(EF.op[6],1)}억`,`YoY ${pct((EF.rev[6]/EF.rev[2]-1)*100)} / ${pct((EF.op[6]/EF.op[2]-1)*100)}`)}
+  ${kpi('erep','2027E (한양)',`${nf(e27.rev,0)} / ${nf(e27.op,0)}억`,`POR ${nf(CAP/e27.op,1)}배 · PER ${nf(CAP/e27.np,1)}배`)}
+ </div>
+ <h2 class="sec">키다리스튜디오 (020120) · 티즈</h2>
+ <div class="kpis">
+  ${kpi('kprice',`주가 (${kp.d[kn-1].slice(4,6)}/${kp.d[kn-1].slice(6)})`,nf(kpx)+'원',`<span class="${cls(kchg)}">${pct(kchg)}</span> · 시총 ${nf(kpx*K_SH/1e8)}억`)}
+  ${kpi('teaz','티즈 하루 메시지',nf(tz.basis),`${tz.basis_label} · 누적 ${nf(tz.cum)} · 캐릭터 ${tz.chars.length}`)}
+  ${kpi('kcalc','티즈 연환산 매출(상한)',`${nf(annRev(tz.basis,40),1)}~${nf(annRev(tz.basis,50),1)}억`,'턴당 40~50원, 전부 유료 가정')}
+  ${kpi('kfin',`${KQ[kl]} 매출 / 영업이익`,`${nf(I['매출액'][kl])} / ${nf(I['영업이익'][kl])}억`,`YoY ${pct((I['매출액'][kl]/I['매출액'][kl-4]-1)*100)} / ${pct((I['영업이익'][kl]/I['영업이익'][kl-4]-1)*100)}`)}
+  ${kpi('kest','2027E Base (자체 추정)',`${nf(KB[2027].rev)} / ${nf(KB[2027].op)}억`,`OPM ${nf(KB[2027].op/KB[2027].rev*100,1)}% · 레진 KR 조회 24h ${sg(L.kr.dv)}`)}
+ </div>
+ <div class="card note"><b>백테스트 한 줄</b> · 탑툰챗 국내 활동지수는 실제 세션과 r=${nf(BT.validity[0].r,2)}로 같이 움직였고, 2Q→3Q 지수 ${pct(qm[0].idx)} vs 챗 매출 ${pct(qm[0].co)}로 방향·크기가 맞았다. 반면 주가와는 어떤 시차에서도 유의한 상관이 없었다(최대 |r| ${nf(Math.abs(best.r),2)}, p ${nf(best.p,2)}, ${BT.n_weeks}주). 티즈는 수집 ${BT.kidari_n.teaz}일이라 아직 판단 불가 → <a href="#bt">백테스트</a></div>
+ <div class="card"><h2>두 챗 나란히</h2><div id="scmp"></div></div>
+ <div class="card"><h2>매출군 → 트래킹 지표</h2><div id="smap"></div></div>`;
+ table($('#scmp'),[{k:'item',l:'지표'},{k:'tt',l:'탑툰챗 (엔키AX)'},{k:'tz',l:'티즈 (키다리)'}],[
+  {item:'출시',tt:'2026.03 국내 → 05 일본·대만 → 07 북미, 11/03 단독앱 탑톡',tz:'2026.10.19 웹(myteaz.io), 한국어만'},
+  {item:'매출',tt:`1Q26 약 ${EF.chat[4]}억 → 2Q ${EF.chat[5]}억 → 3Q 약 ${EF.chat[6]}억 (국내 매출의 약 23%)`,tz:`연환산 상한 ${nf(annRev(tz.basis,50),1)}억 (현재 속도)`},
+  {item:'이용',tt:`방문 MAU 22만(3월) → 48만(9월) · 하루 세션 ${nf(last7('ALL'))}(최근 7일)`,tz:`하루 메시지 ${nf(tz.basis)} · 캐릭터 ${tz.chars.length}명`},
+  {item:'과금',tt:'웹툰 코인 공용, ARPPU 5.4만 원(탑툰 2.9만 원의 1.9배)',tz:'턴당 40~50원, 토큰비 파트너 부담'},
+  {item:'IP',tt:'남성향 성인 웹툰 (탑툰)',tz:'로맨스·BL 웹툰 (레진·봄툰)'}]);
+ table($('#smap'),[{k:'co',l:'회사'},{k:'line',l:'매출군'},{k:'q',l:'3Q26(억)',n:1},{k:'src',l:'트래킹 지표'},{k:'tab',l:'탭'}],[
+  {co:'엔키AX',line:'AI챗 국내 (탑툰챗)',q:'약 '+nf(EF.chat[6],1),src:'주간 활동지수·하루 세션·캐릭터별',tab:'AI챗 › 탑툰챗'},
+  {co:'엔키AX',line:'웹툰 국내 (탑툰)',q:nf(EF.dom[6]-EF.chat[6],1),src:'탑툰 랭킹 Top100 누적 조회',tab:'웹툰 › 탑툰'},
+  {co:'엔키AX',line:'일본·대만·북미',q:nf(EF.rev[6]-EF.dom[6],1),src:'탑툰챗 JP·TW·GLOBAL + iOS 평점 수',tab:'AI챗 · 앱'},
+  {co:'키다리',line:'AI챗 (티즈)',q:'—',src:'캐릭터별 누적 메시지·좋아요',tab:'AI챗 › 티즈'},
+  {co:'키다리',line:'웹툰 국내·해외 (레진·봄툰)',q:'웹툰 부문',src:'레진 KR·US Top100 조회·구독, JP 순위, 앱 설치수',tab:'웹툰 · 앱'},
+  {co:'키다리',line:'영상 (레진스낵)',q:'영상 부문',src:'숏드라마 랭킹 30위·앱 설치',tab:'웹툰 › 레진스낵'},
+  {co:'키다리',line:'웹소설·MD',q:'—',src:'공개 경로 없음 → 분기 공시',tab:'실적 › 키다리'}]);
+ h.querySelectorAll('td').forEach(td=>td.style.whiteSpace='normal');
+ h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go)};
+
+/* ---------- 백테스트 ---------- */
+RENDER.bt=()=>{const h=$('#p-bt'),qm=BT.quarter_moves,P=PAL();
+ const sig=s=>s.p==null?'표본 부족':s.p<0.05?'<b class="up">유의(p<0.05)</b>':s.p<0.1?'약함(p<0.1)':'유의하지 않음';
+ const cols=[{k:'label',l:'검정'},{k:'n',l:'n',n:1},{k:'r',l:'상관 r',n:1,f:v=>nf(v,2)},{k:'r2',l:'R²',n:1,f:v=>nf(v,2)},{k:'rho',l:'순위 ρ',n:1,f:v=>nf(v,2)},{k:'p',l:'p값',n:1,f:v=>v==null?'—':nf(v,3)},{k:'sig',l:'판정'}];
+ const rows=a=>a.map(s=>Object.assign({},s,{sig:sig(s)}));
+ h.innerHTML=`<div class="page-head"><h1>백테스트 · 트래커 숫자는 실적·주가와 얼마나 맞았나</h1><p>탑툰챗 공개 트래커의 주간 활동지수(Top50 점수 합, ${BT.weeks[0]}~${BT.weeks[1]} ${BT.n_weeks}주)와 일별 세션(8/31~)을 회사 공개 지표·분기 실적·주가와 비교. p값은 순열검정 2만 회(양측). 생성 ${esc(BT.generated)}</p></div>
+ <div class="card note"><b>결론</b><ul class="def" style="margin-top:4px">
+  <li><b>지표 자체는 믿을 만함</b> — 국내 활동지수와 실제 세션 주간 합: r=${nf(BT.validity[0].r,2)}(n=${BT.validity[0].n}). 일본은 r=${nf(BT.validity[1].r,2)}로 지수가 세션을 못 따라감 → 일본은 세션을 볼 것</li>
+  <li><b>실적과는 방향이 맞음, 표본은 2분기뿐</b> — 2Q→3Q 국내 지수 ${pct(qm[0].idx)} vs 탑툰챗 매출 ${pct(qm[0].co)}(탄력도 ${nf(BT.beta_chat,2)}). 같은 기간 국내 전체 매출은 ${pct(qm[1].co)}라 웹툰까지 설명하진 못함. 월별(6·8·9월)은 지수와 채팅 이용량이 엇갈림 → 상관계수는 n=3이라 의미 없음</li>
+  <li><b>주가와는 무관</b> — 지수 변화와 주가 초과수익(KOSDAQ 대비)은 2주 앞~4주 뒤 어느 시차에서도 |r|≤${nf(Math.max(...BT.price.map(s=>Math.abs(s.r||0))),2)}, 유의한 것 없음. 지수가 오른 주의 다음 주 초과수익 평균 ${pct(BT.hit.up_mean,1)} vs 내린 주 ${pct(BT.hit.dn_mean,1)}</li>
+  <li><b>지금 적용하면</b> — 4Q 국내 지수 ${pct(BT.q4.kr)}(${BT.q4.weeks}주) × ${nf(BT.beta_chat,2)} → 4Q 챗 매출 약 ${nf(BT.q4.chat_implied,1)}억(3Q 약 ${EF.chat[6]}억)</li>
+  <li><b>키다리</b>는 티즈 일별 증분 ${BT.kidari_n.teaz}개뿐 — 첫 실적 대조는 2027년 초 4Q26 실적 이후</li></ul></div>
+ <div class="two"><div class="card"><h2>① 국내 활동지수 vs 탑툰챗 매출</h2><p class="cap">선 = 주간 활동지수(국내), 막대 = 분기 챗 매출(4Q는 백테스트 추정)</p><div class="ch-box"><canvas id="bt1"></canvas></div></div>
+  <div class="card"><h2>② 전체 활동지수 vs 엔키AX 주가</h2><p class="cap">수준 상관 r=${nf(BT.level.r,2)} (p ${nf(BT.level.p,2)}) — 8월 급등은 지수와 무관한 테마 구간</p><div class="ch-box"><canvas id="bt2"></canvas></div></div></div>
+ <div class="card"><h2>실적 대조 (분기 변화율)</h2><div id="btq"></div></div>
+ <div class="card"><h2>회사 월간 지표 대조</h2><div id="btm"></div></div>
+ <div class="card"><h2>지표 검증 · 활동지수 vs 실제 세션</h2><div id="btv"></div></div>
+ <div class="card"><h2>주가 · 지수 변화 → 초과수익 (시차별)</h2><div class="seg" id="btr" style="margin-bottom:8px"></div><div id="btp"></div><div class="ch-box" style="margin-top:10px"><canvas id="bt3"></canvas></div></div>
+ <div class="card"><h2>키다리 · 티즈·레진 → 주가</h2><p class="cap">수집 ${esc(BT.kidari_n.first||'')}부터 일별. 표본이 6~10개라 판정 보류</p><div id="btk"></div></div>
+ <div class="card"><h2>방법과 한계</h2><ul class="def">
+  <li>활동지수 = 탑툰챗 /api/ranking/weekly 의 Top50 점수 합(공개 트래커가 수집, 산식 비공개). 국내는 W20 전까지 50명 미만이라 초기 상승에 캐릭터 수 증가가 섞임</li>
+  <li>탑툰챗 분기 매출은 공시가 아님: 2Q는 DS 그림 판독(20.4억), 3Q는 한양 '국내 매출의 약 23%'로 계산(24.1억). 탄력도도 이 두 값에 기댐</li>
+  <li>주가는 주 마지막 거래일 종가, 초과수익 = log수익률 − KOSDAQ log수익률. 겹치지 않는 주간 표본, 4주 창 검정은 겹치는 창이라 참고만</li>
+  <li>순열검정은 시계열 자기상관을 무시하므로 p값이 낙관적일 수 있음 — 그런데도 주가 쪽은 유의한 결과가 없었음</li></ul></div>`;
+ const wk=BT.weekly,lab=wk.map(x=>'W'+x.w.slice(5));
+ const qOf=w=>{const n=+w.slice(5);return n<=26?'2Q26':n<=39?'3Q26':'4Q26'},chatQ={'2Q26':EF.chat[5],'3Q26':EF.chat[6],'4Q26':BT.q4.chat_implied};
+ chart('bt1',{data:{labels:lab,datasets:[{type:'line',label:'국내 활동지수',data:wk.map(x=>x.kr),borderColor:P[0],pointRadius:0,yAxisID:'y'},{type:'bar',label:'탑툰챗 분기 매출(억)',data:wk.map(x=>chatQ[qOf(x.w)]),backgroundColor:wk.map(x=>qOf(x.w)=='4Q26'?P[1]+'55':P[1]+'aa'),barPercentage:1,categoryPercentage:1,yAxisID:'y1'}]},options:{scales:{x:{ticks:{maxTicksLimit:12}},y:{ticks:{callback:v=>nf(v)}},y1:{position:'right',grid:{drawOnChartArea:false},min:0}}}});
+ chart('bt2',{type:'line',data:{labels:lab,datasets:[{label:'전체 활동지수',data:wk.map(x=>x.all),borderColor:P[0],pointRadius:0,yAxisID:'y'},{label:'엔키AX 주가(원)',data:wk.map(x=>x.px),borderColor:P[4],pointRadius:0,yAxisID:'y1'}]},options:{scales:{x:{ticks:{maxTicksLimit:12}},y:{ticks:{callback:v=>nf(v)}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>nf(v)}}}}});
+ table($('#btq'),[{k:'item',l:'회사 숫자'},{k:'idx',l:'지수 2Q→3Q',n:1,f:v=>pct(v),cl:cls},{k:'co',l:'실적 2Q→3Q',n:1,f:v=>pct(v),cl:cls},{k:'el',l:'탄력도',n:1,f:v=>nf(v,2)},{k:'note',l:'비고'}],qm.map(x=>Object.assign({},x,{el:x.idx?x.co/x.idx:null})));
+ table($('#btm'),[{k:'item',l:'기간'},{k:'idx_kr',l:'국내 지수',n:1,f:v=>pct(v),cl:cls},{k:'idx_all',l:'전체 지수',n:1,f:v=>pct(v),cl:cls},{k:'co',l:'회사 지표',n:1,f:v=>pct(v),cl:cls},{k:'co_l',l:'회사 지표 종류'}],BT.month_moves);
+ $('#btm').insertAdjacentHTML('beforeend',`<div style="margin-top:8px"></div>`);table($('#btm').appendChild(document.createElement('div')),cols,rows(BT.fund_corr));
+ table($('#btv'),cols,rows(BT.validity));
+ const R0=['KR','JP','ALL'];segN('#btr',R0.map(r=>[r,RN[r]]),'ALL',r=>{const a=BT.price.filter(s=>s.reg==r);table($('#btp'),cols,rows(a.concat(r=='ALL'?[BT.roll]:[])));
+  chart('bt3',{type:'bar',data:{labels:a.map(s=>s.lag==0?'같은 주':s.lag>0?s.lag+'주 뒤':(-s.lag)+'주 앞'),datasets:[{label:'상관 r',data:a.map(s=>s.r),backgroundColor:a.map(s=>s.p!=null&&s.p<0.05?P[4]:P[5])}]},options:{plugins:{legend:{display:false}},scales:{y:{min:-1,max:1}}}})});
+ table($('#btk'),cols,rows(BT.kidari))};
+
+/* ---------- 정의 ---------- */
+RENDER.def=()=>{$('#p-def').innerHTML=`<div class="page-head"><h1>정의와 한계</h1><p>수집 로그 포함</p></div>
+ <div class="card"><ul class="def">
+ <li><b>티즈 메시지</b> = 캐릭터 message_count 합. AI 응답 포함 여부·무료 턴 비중 미확인 → 매출 환산은 상한. 플랫폼이 캐릭터 누적을 줄인 경우(12/02 권희서 40,752→31,100)는 그날 증분 0으로 봄</li>
+ <li><b>탑툰챗 세션</b> = 캐릭터별 chatCount(새로 시작된 대화) 합의 하루 증가, 원 트래커가 조회 이상으로 본 캐릭터를 뺀 본지표. <b>활동지수</b> = 탑툰챗 주간 랭킹 Top50 점수 합(산식 비공개). 둘 다 과금 단위(턴·에셋)와 다름</li>
+ <li><b>레진 조회</b> = 작품 누적 viewCount(Top100 안), <b>탑툰 조회</b> = 랭킹 Top100 누적 조회(만 단위 반올림). 증분은 공통 작품만, 24h 환산. 조회 ≠ 결제</li>
+ <li><b>레진 JP·레진스낵</b>은 순위만 공개. 봄툰·해외 웹 API·스마트스토어는 robots 금지 → 앱 설치수로 대체. 탑툰 계열은 구글플레이에 없어 iOS 평점 수만</li>
+ <li><b>재무</b>: DART 연결. 키다리 부문 영업이익 일부·엔키 국내/해외(2025)는 DS투자증권 표, 엔키 탑툰챗 매출은 DS 그림 판독·한양 비중으로 계산 — 공시치 아님</li>
+ <li><b>추정</b>: 키다리 27·28은 자체 Bear/Base/Bull, 엔키 4Q26은 백테스트 탄력도 모델. 리포트 요지는 원문을 줄여 다시 씀(밸류파인더는 기사 인용)</li>
+ <li><b>수집</b>: 하루 1회(09:05 KST), 엔드포인트당 1회, 요청 간 1.5초. 투자 권유 아님</li></ul></div>
+ <div class="card"><h2>수집 로그</h2><div id="lg"></div></div>`;
+ table($('#lg'),[{k:'ts',l:'시각'},{k:'co',l:'회사'},{k:'src',l:'소스'},{k:'ok',l:'성공',f:v=>v?'✓':'✗'},{k:'note',l:'건수/오류'}],DK.runs.map(r=>Object.assign({co:'키다리'},r)).concat(DE.runs.map(r=>Object.assign({co:'엔키AX'},r))),{k:'ts'})};
+
+/* ---------- 탐색 (탭 묶음) ---------- */
+const GROUPS=[['sum','요약'],['ai','AI챗',[['chat','탑툰챗'],['chars','탑툰챗 캐릭터'],['teaz','티즈']]],['web','웹툰',[['tt','탑툰'],['kr','레진 KR'],['us','레진 US'],['jp','레진 JP'],['snack','레진스낵']]],
+ ['apps','앱',[['eapps','엔키AX'],['kapps','키다리']]],['fin','실적·주가',[['efin','엔키 분기'],['eprice','엔키 주가'],['kfin','키다리 12Q'],['kmix','키다리 부문'],['kprice','키다리 주가']]],
+ ['est','추정',[['elink','엔키 4Q26'],['erep','엔키 리포트'],['kest','키다리 27·28'],['kcalc','티즈 계산기']]],['bt','백테스트'],['def','정의']];
+const SUB2G={};GROUPS.forEach(([g,,s])=>(s||[]).forEach(([k])=>SUB2G[k]=g));
+const pages={},curSub={};
+function nav(){$('#tabs').innerHTML=GROUPS.map(([k,l])=>`<button class="tab" data-p="${k}">${l}</button>`).join('');
+ $('#tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.p});
+ $('#main').innerHTML=GROUPS.map(([g,,subs])=>`<div class="grp" id="g-${g}">${subs?`<div class="bar sub"><div class="seg">${subs.map(([s,l])=>`<button data-s="${s}">${l}</button>`).join('')}</div></div>${subs.map(([s])=>`<section class="page" id="p-${s}"></section>`).join('')}`:`<section class="page on" id="p-${g}"></section>`}</div>`).join('');
+ document.querySelectorAll('.bar.sub button').forEach(b=>b.onclick=()=>{location.hash=SUB2G[b.dataset.s]+'/'+b.dataset.s})}
+function show(){let [g,s]=(location.hash||'#sum').slice(1).split('/');if(SUB2G[g]){s=g;g=SUB2G[g]}
+ const G=GROUPS.find(x=>x[0]==g)||GROUPS[0];g=G[0];let key=g;
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.p==g));
+ document.querySelectorAll('.grp').forEach(x=>x.classList.toggle('on',x.id=='g-'+g));
+ if(G[2]){s=G[2].some(x=>x[0]==s)?s:(curSub[g]||G[2][0][0]);curSub[g]=s;key=s;const gr=$('#g-'+g);
+  gr.querySelectorAll('.bar.sub button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));
+  gr.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id=='p-'+s))}
+ if(!pages[key]){pages[key]=1;RENDER[key]()} window.scrollTo(0,0)}
+
+$('#stamp').textContent=`탑툰챗 ${T.snapshot.replace('T',' ').slice(0,16)} · 티즈 ${DK.last.replace('T',' ').slice(0,16)} · 생성 ${D.generated}`;
+$('#foot').textContent='공개 웹·앱 지표 기반 추정치이며 투자 권유가 아닙니다. 자료: myteaz.io, lezhin.com·lezhin.jp·lezhinsnack.com, toptoon.com 랭킹, 탑툰챗 공개 트래커(rsm0kk.github.io/toptoonchat), Google Play, App Store, 네이버 증권, DART, 한양증권(2026.12.02), DS투자증권(2026.11.09), 밸류파인더(아시아경제 2026.08.20 인용), MiniMax 투자설명서(HKEX)';
+try{const t=localStorage.getItem('cc_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+$('#theme').onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+ document.documentElement.dataset.theme=dark?'light':'dark';try{localStorage.setItem('cc_theme',document.documentElement.dataset.theme)}catch(e){}
+ for(const k in pages)delete pages[k];show()};
+nav();addEventListener('hashchange',show);show();
+</script>
+</body>
+</html>

@@ -63,6 +63,9 @@ def adj_path(pts):
         acc = v if acc is None else acc + max(0, v - prev); prev = v; out.append((t, acc))
     return out
 adj = {k: dict(adj_path([(t, T[t][k][6]) for t in tz if k in T[t]])) for k in T[last]}
+for ch in chars:  # 누적이 줄어든(재집계) 캐릭터의 음수 증분은 비움
+    if ch['d1'] is not None and ch['d1'] < 0: ch['d1'] = None; ch['reset'] = True
+    if ch['d7'] is not None and ch['d7'] < 0: ch['d7'] = None; ch['reset'] = True
 series = [(t, sum(adj[k].get(t, 0) for k in adj if t in adj[k]) + sum((T[t][k][6] or 0) for k in T[t] if k not in adj)) for t in tz]
 top_ids = sorted(T[last], key=lambda k: -(T[last][k][6] or 0))[:5]
 top = [dict(name=T[last][k][2], series=sorted(adj[k].items())) for k in top_ids]

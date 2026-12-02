@@ -1,4 +1,4 @@
-"""백테스트: 캐릭터챗 트래커 지표가 (1) 회사 공개 지표·분기 실적, (2) 주가와 얼마나 같이 움직였나.
+"""백테스트: 캐릭터챗 트래커 지표가 회사 공개 지표·분기 매출과 얼마나 같이 움직였나 (엔키AX 탑툰챗, 키다리 레진·티즈).
 출력 data/backtest.json. 상관 p값은 순열검정(2만 회, 양측). 표본이 작으면 결론 대신 '표본 부족'으로 표시."""
 import json, os, glob, math, random, sqlite3, datetime as dt
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -60,7 +60,10 @@ def lr(a, b):
 
 
 # ---------- 입력
-D = json.load(open(sorted(glob.glob(os.path.join(BASE, 'raw', '*', 'toptoonchat.json')))[-1]))
+_raw = sorted(glob.glob(os.path.join(BASE, 'raw', '*', 'toptoonchat.json')))
+if not _raw:
+    print('bt: raw/*/toptoonchat.json 없음 → 직전 backtest.json 유지'); raise SystemExit(0)
+D = json.load(open(_raw[-1]))
 W = D['weekly']; REG = ['KR', 'JP', 'TW', 'GLOBAL']
 weeks = sorted({x['p'] for r in REG for x in W.get(r, [])})
 idx = {r: {x['p']: x['score'] for x in W.get(r, [])} for r in REG}
@@ -80,8 +83,6 @@ for r in REG + ['ALL']:
         if v is not None: g.setdefault(week_of(d), []).append(v)
     dsess[r] = {w: sum(v) / len(v) * 7 for w, v in g.items() if len(v) >= 5}
 
-E = J('data', 'e_price.json'); K = J('data', 'k_price.json'); KQ = J('data', 'idx_KOSDAQ.json'); KS = J('data', 'idx_KOSPI.json')
-ew, kqw = week_close(E), week_close(KQ)
 EF = J('data', 'e_finance.json')
 
 # ---------- 1) 지수 검증: 주간 활동지수 vs 일별 세션 주간 합
@@ -126,71 +127,96 @@ beta_chat = quarter_moves[0]['co'] / quarter_moves[0]['idx'] if quarter_moves[0]
 q4 = dict(kr=g(Q['4Q26']['KR'][0], Q['3Q26']['KR'][0]), jp=g(Q['4Q26']['JP'][0], Q['3Q26']['JP'][0]), all=g(Q['4Q26']['ALL'][0], Q['3Q26']['ALL'][0]), weeks=Q['4Q26']['KR'][1])
 q4['chat_implied'] = EF['chat'][qi('3Q26')] * (1 + beta_chat * q4['kr'] / 100) if beta_chat is not None else None
 q4['jp_implied'] = EF['jp'][qi('3Q26')] * (1 + (quarter_moves[2]['co'] / quarter_moves[2]['idx']) * q4['jp'] / 100) if quarter_moves[2]['idx'] else None
+# 3Q 챗 매출 가정 민감도: 한양 '국내 매출의 약 23%'(24.1억) vs '월 10억 수준' × 3(30억)
+chat3_alt = EF['kpi']['chat_monthly'] * 3
+beta_alt = g(chat3_alt, EF['chat'][qi('2Q26')]) / quarter_moves[0]['idx'] if quarter_moves[0]['idx'] else None
+q4['chat3_alt'] = chat3_alt; q4['beta_alt'] = beta_alt
+q4['chat_implied_alt'] = chat3_alt * (1 + beta_alt * q4['kr'] / 100) if beta_alt is not None else None
 
-# ---------- 3) 주가 (엔키AX 134580, 주간)
-pw = [w for w in weeks if w <= last_full]
-ret = {w: lr(ew.get(w), ew.get(weeks[weeks.index(w) - 1])) for w in pw[1:]}
-mret = {w: lr(kqw.get(w), kqw.get(weeks[weeks.index(w) - 1])) for w in pw[1:]}
-exc = {w: (ret[w] - mret[w]) if ret.get(w) is not None and mret.get(w) is not None else None for w in ret}
-price_rows = []
-for r in ('KR', 'JP', 'ALL'):
-    sig = {w: lr(idx[r].get(w), idx[r].get(weeks[weeks.index(w) - 1])) for w in pw[1:]}
-    for k in (-2, -1, 0, 1, 2, 4):
-        xs, ys = [], []
-        for w in pw[1:]:
-            j = weeks.index(w) + k
-            if 0 <= j < len(weeks) and weeks[j] in exc: xs.append(sig[w]); ys.append(exc[weeks[j]])
-        price_rows.append(stat(xs, ys, f'{r} 지수 변화 → {"같은 주" if k == 0 else f"{k}주 뒤" if k > 0 else f"{-k}주 앞"} 초과수익', reg=r, lag=k))
-lvl = stat([math.log(idx['ALL'][w]) for w in pw], [math.log(ew[w]) for w in pw if w in ew][:len(pw)], '전체 활동지수 수준 vs 주가 수준(log)', reg='ALL', lag=None)
-# 4주 누적 신호 → 다음 4주 초과수익 (겹치는 창, 참고)
-roll = []
-for i in range(4, len(pw) - 4):
-    s = lr(idx['ALL'][pw[i]], idx['ALL'][pw[i - 4]]); f = sum(exc.get(pw[i + j]) or 0 for j in range(1, 5))
-    roll.append((s, f))
-roll_stat = stat([a for a, _ in roll], [b for _, b in roll], '전체 지수 4주 변화 → 다음 4주 초과수익 (겹치는 창)', reg='ALL', lag=4)
-# 분위 비교: 지수 상승 주 vs 하락 주의 다음 주 초과수익
-up = [exc[weeks[weeks.index(w) + 1]] for w in pw[1:-1] if lr(idx['ALL'][w], idx['ALL'][weeks[weeks.index(w) - 1]]) > 0 and exc.get(weeks[weeks.index(w) + 1]) is not None]
-dn = [exc[weeks[weeks.index(w) + 1]] for w in pw[1:-1] if lr(idx['ALL'][w], idx['ALL'][weeks[weeks.index(w) - 1]]) <= 0 and exc.get(weeks[weeks.index(w) + 1]) is not None]
-hit = dict(up_n=len(up), up_mean=sum(up) / len(up) * 100 if up else None, dn_n=len(dn), dn_mean=sum(dn) / len(dn) * 100 if dn else None)
-
-wk_rows = [dict(w=w, kr=idx['KR'].get(w), jp=idx['JP'].get(w), all=idx['ALL'].get(w), sess=dsess['ALL'].get(w), px=ew.get(w), ret=ret.get(w), exc=exc.get(w)) for w in pw]
-
-# ---------- 4) 키다리 (020120): 티즈 메시지·레진 조회 vs 주가 (일별, 11/23~)
+# ---------- 3) 키다리 레진 KR: Wayback 월별 스냅샷(2025-10~) + 트래커(11/23~) → 분기 '하루 조회'
 kc = sqlite3.connect(os.path.join(BASE, 'k.db'))
 P = lambda s: dt.datetime.fromisoformat(s)
-def daily_inc(sql):
-    pts = [(r[0], r[1]) for r in kc.execute(sql)]; out = {}
-    for (a, va), (b, vb) in zip(pts[:-1], pts[1:]):
-        h = (P(b) - P(a)).total_seconds() / 3600
-        if h >= 18 and va is not None and vb is not None: out[b[:10].replace('-', '')] = (vb - va) * 24 / h
-    return out
-def teaz_inc():  # 캐릭터별 증가분만 합산(누적이 줄면 0)
+snaps = {d: {k: (v['v'], v['s']) for k, v in o.items()} for d, o in J('data', 'lezhin_hist.json').items()}
+src = {d: 'archive' for d in snaps}
+live = {}
+for ts, cid, v, sb in kc.execute("select ts,content_id,views,subs from lezhin where country='kr' order by ts"):
+    live.setdefault(ts[:10].replace('-', ''), {})[cid] = (v, sb)
+for d, o in live.items(): snaps.setdefault(d, o); src.setdefault(d, 'tracker')
+ds_ = sorted(snaps); kept = [ds_[0]]
+for d in ds_[1:]:  # 7일 이상 떨어진 스냅샷만 이어서 구간을 만든다 (실시간 랭킹은 하루 사이 절반이 바뀜)
+    if (dt.date(int(d[:4]), int(d[4:6]), int(d[6:])) - dt.date(int(kept[-1][:4]), int(kept[-1][4:6]), int(kept[-1][6:]))).days >= 7: kept.append(d)
+D8 = lambda d: dt.date(int(d[:4]), int(d[4:6]), int(d[6:]))
+intervals = []
+for a, b in zip(kept[:-1], kept[1:]):
+    com = [k for k in snaps[b] if k in snaps[a] and snaps[b][k][0] >= snaps[a][k][0]]
+    days = (D8(b) - D8(a)).days
+    if len(com) < 10: continue
+    dv = sum(snaps[b][k][0] - snaps[a][k][0] for k in com) / days / len(com) * 100
+    dsb = [snaps[b][k][1] - snaps[a][k][1] for k in com if snaps[b][k][1] is not None and snaps[a][k][1] is not None]
+    intervals.append(dict(a=a, b=b, days=days, n=len(com), views=dv, subs=sum(dsb) / days / len(dsb) * 100 if dsb else None, src=src[b]))
+def qkey(d): return f'{(d.month - 1) // 3 + 1}Q{str(d.year)[2:]}'
+def q_range(q):
+    n, y = int(q[0]), 2000 + int(q[2:]); s0 = dt.date(y, 3 * n - 2, 1); e0 = dt.date(y + (n == 4), 1 if n == 4 else 3 * n + 1, 1)
+    return s0, e0
+lz_q = {}
+for q in ('4Q25', '1Q26', '2Q26', '3Q26', '4Q26'):
+    s0, e0 = q_range(q); w = vv = ss = 0
+    for it in intervals:
+        ov = (min(e0, D8(it['b'])) - max(s0, D8(it['a']))).days
+        if ov > 0: w += ov; vv += it['views'] * ov; ss += (it['subs'] or 0) * ov
+    if w: lz_q[q] = dict(views=vv / w, subs=ss / w, days=w)
+KF = J('data', 'k_finance.json'); KQ = KF['fs']['Q']; KR = KF['fs']['IS']['매출액']; SQ = KF['seg']['Q']; WT = KF['seg']['rev']['웹툰']
+kid_q = []
+for q in ('4Q25', '1Q26', '2Q26', '3Q26', '4Q26'):
+    x = lz_q.get(q, {})
+    kid_q.append(dict(q=q, views=x.get('views'), subs=x.get('subs'), days=x.get('days'),
+                      webtoon=WT[SQ.index(q)] if q in SQ else None, rev=KR[KQ.index(q)] if q in KQ else None))
+qq = [x for x in kid_q if x['views'] is not None and x['webtoon'] is not None]
+kid_moves = [dict(item=f"{a['q']} → {b['q']}", views=g(b['views'], a['views']), subs=g(b['subs'], a['subs']), webtoon=g(b['webtoon'], a['webtoon']), rev=g(b['rev'], a['rev']))
+             for a, b in zip(qq[:-1], qq[1:])]
+kid_stats = [stat([x['views'] for x in qq], [x['webtoon'] for x in qq], '레진 KR 하루 조회(분기) vs 웹툰 매출'),
+             stat([x['subs'] for x in qq], [x['webtoon'] for x in qq], '레진 KR 하루 구독 순증(분기) vs 웹툰 매출'),
+             stat([m['views'] for m in kid_moves], [m['webtoon'] for m in kid_moves], '조회 QoQ vs 웹툰 매출 QoQ')]
+dir_hit = sum(1 for m in kid_moves if m['views'] is not None and m['webtoon'] is not None and (m['views'] > 0) == (m['webtoon'] > 0))
+lz_now = kid_q[-1]
+m0 = kid_moves[-1] if kid_moves else None
+kid_el = m0['webtoon'] / m0['views'] if m0 and m0['views'] else None
+q3 = next(x for x in kid_q if x['q'] == '3Q26')
+kid_q4 = dict(views=g(lz_now['views'], q3['views']), el=kid_el, days=lz_now['days'])
+kid_q4['webtoon_implied'] = q3['webtoon'] * (1 + kid_el * kid_q4['views'] / 100) if kid_el is not None and kid_q4['views'] is not None else None
+
+# ---------- 4) 키다리 티즈: 4Q26 사전 추정 (실적 나오면 대조)
+def teaz_paths():
     rows = {}
     for ts, k, v in kc.execute('select ts,char_id,messages from teaz order by ts'): rows.setdefault(ts, {})[k] = v
-    ts = sorted(rows); out = {}
+    ts = sorted(rows); acc = sum(v or 0 for v in rows[ts[0]].values()); path = [(ts[0], acc)]
     for a, b in zip(ts[:-1], ts[1:]):
-        h = (P(b) - P(a)).total_seconds() / 3600
-        if h >= 18: out[b[:10].replace('-', '')] = sum(max(0, (rows[b][k] or 0) - (rows[a].get(k) or 0)) for k in rows[b] if k in rows[a]) * 24 / h
-    return out
-teaz = teaz_inc()
-lzkr = daily_inc("select ts,sum(views) from lezhin where country='kr' group by ts order by ts")
-kd = {d: c for d, c in zip(K['d'], K['c'])}; ksd = {d: c for d, c in zip(KS['d'], KS['c'])}; kds = sorted(kd)
-kret = {d: lr(kd[d], kd[kds[i - 1]]) - (lr(ksd.get(d), ksd.get(kds[i - 1])) or 0) for i, d in enumerate(kds) if i and lr(kd[d], kd[kds[i - 1]]) is not None}
-def nxt(d):
-    later = [x for x in kds if x > d]; return later[0] if later else None
-kid = [stat([v for d, v in sorted(teaz.items()) if nxt(d) in kret],
-            [kret[nxt(d)] for d, v in sorted(teaz.items()) if nxt(d) in kret], '티즈 하루 메시지 → 다음 거래일 초과수익(vs KOSPI)'),
-       stat([v for d, v in sorted(lzkr.items()) if nxt(d) in kret], [kret[nxt(d)] for d, v in sorted(lzkr.items()) if nxt(d) in kret], '레진 KR Top100 하루 조회 → 다음 거래일 초과수익')]
+        acc += sum(max(0, (rows[b][k] or 0) - (rows[a][k] or 0)) if k in rows[a] else (rows[b][k] or 0) for k in rows[b]); path.append((b, acc))  # 새 캐릭터는 첫 값 전체를 더함
+    return path
+tp = teaz_paths(); t_last = P(tp[-1][0]); t7 = next((p for p in reversed(tp[:-1]) if (t_last - P(p[0])).days >= 6), tp[0])
+rate7 = (tp[-1][1] - t7[1]) / ((t_last - P(t7[0])).total_seconds() / 86400)
+left = (dt.datetime(2027, 1, 1) - t_last).total_seconds() / 86400
+q4_msgs = tp[-1][1] + rate7 * left   # 10/19 출시 → 12/31, 지금 7일 속도 유지 가정
+teaz = dict(launch='2026-10-19', cum=tp[-1][1], cum_at=tp[-1][0], rate7=rate7, q4_msgs=q4_msgs,
+            rev_cap=[q4_msgs * w / 1e8 for w in (40, 50)], rev_base=q4_msgs * 50 * 0.6 * 0.44 / 1e8,
+            annual_now=rate7 * 365 * 50 / 1e8, guide27=165, n_days=len(tp))
 
-out = dict(generated=dt.datetime.now().strftime('%Y-%m-%d %H:%M'), weeks=[weeks[0], last_full], n_weeks=len(pw),
+wk_rows = [dict(w=w, kr=idx['KR'].get(w), jp=idx['JP'].get(w), all=idx['ALL'].get(w), sess=dsess['ALL'].get(w)) for w in weeks if w <= last_full]
+out = dict(generated=dt.datetime.now().strftime('%Y-%m-%d %H:%M'), weeks=[weeks[0], last_full], n_weeks=len(wk_rows),
            validity=valid, monthly=monthly, month_moves=month_moves, fund_corr=fund_corr, quarter=Q, quarter_moves=quarter_moves,
-           beta_chat=beta_chat, q4=q4, price=price_rows, level=lvl, roll=roll_stat, hit=hit, weekly=wk_rows, kidari=kid,
-           kidari_n=dict(teaz=len(teaz), lezhin=len(lzkr), first=min(teaz) if teaz else None))
+           beta_chat=beta_chat, q4=q4, weekly=wk_rows,
+           kid=dict(snaps=[dict(d=d, n=len(snaps[d]), src=src[d]) for d in ds_], intervals=intervals, quarters=kid_q, moves=kid_moves,
+                    stats=kid_stats, dir_hit=dir_hit, q4=kid_q4, n_moves=len(kid_moves), archive_n=sum(1 for d in src if src[d] == 'archive'), first=ds_[0]),
+           teaz=teaz)
 json.dump(out, open(os.path.join(BASE, 'data', 'backtest.json'), 'w'), ensure_ascii=False, indent=1)
 
 f = lambda v, d=2: '—' if v is None else f'{v:.{d}f}'
-print('weeks', weeks[0], '→', last_full, 'n', len(pw))
-for s in valid + fund_corr + [lvl, roll_stat] + kid: print(f"{s['label']:<48} n={s['n']:>2} r={f(s['r'])} rho={f(s['rho'])} p={f(s['p'],3)}")
-for s in price_rows: print(f"{s['label']:<32} n={s['n']:>2} r={f(s['r'])} rho={f(s['rho'])} p={f(s['p'],3)}")
-for x in month_moves + quarter_moves: print(x)
-print('beta', beta_chat, 'q4', q4, 'hit', hit)
+print('weeks', weeks[0], '→', last_full)
+for s in valid + fund_corr + kid_stats: print(f"{s['label']:<40} n={s['n']:>2} r={f(s['r'])} rho={f(s['rho'])} p={f(s['p'],3)}")
+for x in quarter_moves: print(x)
+print('beta', beta_chat, 'q4', {k: round(v, 2) if isinstance(v, float) else v for k, v in q4.items()})
+for it in intervals: print('iv', it['a'], it['b'], it['days'], it['n'], round(it['views']), round(it['subs'] or 0), it['src'])
+for x in kid_q: print(x)
+for m in kid_moves: print(m)
+print('kid_q4', kid_q4)
+print('teaz', {k: (round(v, 2) if isinstance(v, float) else v) for k, v in teaz.items()})

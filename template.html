@@ -133,7 +133,7 @@ function dailyFromCum(pts){const o={};const s=pts.filter(p=>p[1]!=null).slice().
   return Object.entries(o).sort()}
 function weekKey(d){const x=new Date(d+'T12:00:00Z');const wd=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-wd);return x.toISOString().slice(0,10)}
 function weekly(daily){const g={};daily.forEach(([d,v])=>{if(v==null)return;const k=weekKey(d);(g[k]=g[k]||[]).push(v)});
-  return Object.entries(g).sort().map(([k,v])=>({k,n:v.length,sum:v.reduce((a,b)=>a+b,0),est:v.reduce((a,b)=>a+b,0)/v.length*7}))}
+  const o=Object.entries(g).sort().map(([k,v])=>({k,n:v.length,sum:v.reduce((a,b)=>a+b,0),est:v.reduce((a,b)=>a+b,0)/v.length*7}));if(o.length>1&&o[o.length-1].n<3)o.pop();return o}/* 3일 미만인 마지막 주는 7일 환산이 튀어서 뺌 */
 function flowCard(host,o){/* o:{title,cap,series:[{label,daily:[[date,v]]}],unit} */
   const id='fl'+Math.random().toString(36).slice(2,8);let mode=o.mode||'d';
   host.innerHTML=`<div class="card"><div class="bar" style="box-shadow:none;border:0;padding:0;margin-bottom:6px"><h2 style="margin:0 8px 0 0">${o.title}</h2><div class="seg"><button data-m="d">일별</button><button data-m="w">주별</button></div><span class="muted" id="${id}s" style="margin-left:auto;white-space:normal"></span></div>${o.cap?`<p class="cap">${o.cap}</p>`:''}<div class="ch-box"><canvas id="${id}"></canvas></div></div>`;
@@ -440,13 +440,13 @@ const segN=(id,list,cur,cb)=>{const el=$(id);el.innerHTML=list.map(([v,l])=>`<bu
 RENDER.chat=()=>{const h=$('#p-chat'),K=EF.kpi;
  h.innerHTML=`<div class="page-head"><h1>탑툰챗 · 국가별 세션</h1><p>공개 트래커(<a href="${esc(T.source)}" target="_blank" rel="noopener">rsm0kk.github.io/toptoonchat</a>) 스냅샷 ${esc(T.snapshot)} · 본지표(이상 ID 제외) · 세션 = 새로 시작된 대화 수(chatCount), 하루 값은 24h 환산</p></div>
  <div class="kpis">${['ALL'].concat(REGS).map(r=>{const a=last7(r),s=avgM(r,'2026-09');return`<div class="kpi"><div class="l">${RN[r]} 하루 세션 (최근 7일)</div><div class="v">${nf(a)}</div><div class="s">9월 ${nf(s)} 대비 <b class="${cls(a-s)}">${pct((a/s-1)*100)}</b> · 누적 ${nf(T.regions[r].cumS[T.regions[r].cumS.length-1])}</div></div>`}).join('')}</div>
- <div id="cf1"></div><div class="two"><div id="cf2"></div><div class="card"><h2>월 평균 하루 세션</h2><p class="cap">9월 대비 변화. 12월은 진행 중</p><div id="cmon"></div></div></div>
+ <div id="cf1"></div><div class="two"><div id="cf2"></div><div class="card"><h2>월 평균 하루 세션</h2><p class="cap">9월 대비 변화. ${+LASTD.slice(5,7)}월은 진행 중</p><div id="cmon"></div></div></div>
  <div class="two"><div class="card"><h2>조회 → 세션 전환율 (국가별, 일별)</h2><p class="cap">캐릭터 페이지 조회 중 대화 시작 비율. 결제 전환율 아님</p><div class="ch-box"><canvas id="ccv"></canvas></div></div>
  <div class="card"><h2>회사 공개 지표</h2><p class="cap">${esc(K.mau_src)} · ${esc(K.turns_src)}</p><div class="ch-box"><canvas id="ckp"></canvas></div><p class="cap" style="margin-top:6px">ARPPU 탑툰챗 ${K.arppu.chat}만 원 vs 탑툰 ${K.arppu.toptoon}만 원 (${nf(K.arppu.chat/K.arppu.toptoon,1)}배) · 탑툰 가입자 ${nf(K.subs)}만 명</p></div></div>
  <details class="card"><summary><b>원 트래커 일일 요약 (펼치기)</b></summary><pre style="white-space:pre-wrap;font:12.5px/1.6 inherit;margin:0;color:var(--sub)">${esc((T.digest||'').replace(/\*\*/g,'').replace(/`/g,''))}</pre></details>`;
- flowCard($('#cf1'),{title:'탑툰챗 세션 (국가별, 일별·주별)',unit:'건',mode:'w',cap:'주별 = 주간 합(부분 주는 7일 환산)',series:REGS.map(r=>({label:RN[r],daily:rd(r)}))});
+ flowCard($('#cf1'),{title:'탑툰챗 세션 (국가별, 일별·주별)',unit:'건',mode:'w',cap:'주별 = 주간 합(3일 미만인 마지막 주는 빼고, 부분 주는 7일 환산)',series:REGS.map(r=>({label:RN[r],daily:rd(r)}))});
  flowCard($('#cf2'),{title:'탑툰챗 전체 세션',unit:'건',cap:'4개 지역 합',series:[{label:'전체',daily:rd('ALL')}]});
- const ms=[...new Set(T.dates.map(d=>d.slice(0,7)))];
+ const ms=[...new Set(T.dates.map(d=>d.slice(0,7)))].filter(m=>avgM('ALL',m)!=null);
  table($('#cmon'),[{k:'r',l:'지역'}].concat(ms.map(m=>({k:m,l:+m.slice(5)+'월',n:1,f:v=>nf(v)}))).concat([{k:'chg',l:'9월→최근 월',n:1,f:v=>pct(v),cl:cls}]),
   ['ALL'].concat(REGS).map(r=>{const o={r:RN[r]};ms.forEach(m=>o[m]=avgM(r,m));const lm=ms.filter(m=>m<LASTD.slice(0,7)||ms.length<2).pop()||ms[ms.length-1];o.chg=(o[lm]/o['2026-09']-1)*100;return o}),{k:'2026-09'});
  const P=PAL(),lab=T.dates.map(d=>d.slice(5));
@@ -506,11 +506,11 @@ RENDER.erep=()=>{const h=$('#p-erep'),e26=HY.est['2026E'],e27=HY.est['2027E'],op
   {b:'3Q26 × 4',op:EF.op[6]*4,np:EF.np[6]*4,por:CAP/(EF.op[6]*4),per:CAP/(EF.np[6]*4)},
   {b:'한양 2026E',op:e26.op,np:e26.np,por:CAP/e26.op,per:CAP/e26.np},
   {b:'한양 2027E',op:e27.op,np:e27.np,por:CAP/e27.op,per:CAP/e27.np}]);
- table($('#r26'),[{k:'h',l:'하우스'},{k:'y',l:'2026E 영업이익'},{k:'q4',l:'필요한 4Q26',n:1},{k:'vs',l:'3Q26 33.8억 대비'}],[
+ table($('#r26'),[{k:'h',l:'하우스'},{k:'y',l:'2026E 영업이익'},{k:'q4',l:'필요한 4Q26',n:1},{k:'vs',l:`3Q26 ${nf(EF.op[6],1)}억 대비`}],[
   {h:'한양 (12/02)',y:nf(e26.op,1)+'억',q4:nf(e26.op-op9,1)+'억',vs:pct(((e26.op-op9)/EF.op[6]-1)*100)},
   {h:'DS (11/09)',y:'90~100억',q4:`${nf(90-op9,1)}~${nf(100-op9,1)}억`,vs:`${pct(((90-op9)/EF.op[6]-1)*100)} ~ ${pct(((100-op9)/EF.op[6]-1)*100)}`}]);
  $('#r26').insertAdjacentHTML('beforeend',`<p class="cap" style="margin-top:8px">9M26 영업이익 ${nf(op9,1)}억(DART). 두 하우스 모두 4Q는 3Q보다 낮게 봄 — 일본 마케팅 확대(한양)</p>`);
- $('#rcards').innerHTML=R.reports.map(r=>`<div class="card"><h2>${esc(r.house)} · ${esc(r.date)} · ${esc(r.title)}</h2><p class="cap">${esc(r.analyst)} · 의견 ${esc(r.rating)}${r.price?` · 당시 주가 ${nf(r.price)}원, 시총 ${nf(r.cap)}억`:''}${r.multiples?' · '+esc(r.multiples):''}</p>
+ $('#rcards').innerHTML=R.reports.map(r=>`<div class="card"><h2>${esc(r.house)} · ${esc(r.date)} · ${esc(r.title)}</h2><p class="cap">${esc(r.analyst)} · 의견 ${esc(r.rating)}${r.price?` · 리포트 기준가 ${nf(r.price)}원, 시총 ${nf(r.cap)}억`:''}${r.multiples?' · '+esc(r.multiples):''}</p>
   <ul class="def">${r.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${r.watch?`<p class="cap" style="margin:8px 0 0"><b>볼 숫자</b> · ${esc(r.watch)}</p>`:''}</div>`).join('');
  table($('#rev'),[{k:'d',l:'시기'},{k:'e',l:'내용'}],R.events.map(([d,e])=>({d,e})),{k:'d'})};
 
@@ -541,13 +541,13 @@ RENDER.eprice=()=>{const p=PX,h=$('#p-eprice');const n=p.c.length;
 /* ---------- 엔키 4Q26 연결 모델 (백테스트로 맞춘 탄력도) ---------- */
 const BT=D.bt;
 const BJ0=BT.quarter_moves[2].idx?BT.quarter_moves[2].co/BT.quarter_moves[2].idx:0;
-const LINK_DEF={bk:+BT.beta_chat.toFixed(2),bj:+BJ0.toFixed(3),chat:EF.chat[6],dom:+(EF.dom[6]-EF.chat[6]).toFixed(1),jp:EF.jp[6],oth:+(EF.rev[6]-EF.dom[6]-EF.jp[6]).toFixed(1),opm:+(HY.est['4Q26E'].op/HY.est['4Q26E'].rev*100).toFixed(1)};
+const LINK_DEF={bk:+BT.beta_chat.toFixed(2),bj:0,chat:EF.chat[6],dom:+(EF.dom[6]-EF.chat[6]).toFixed(1),jp:EF.jp[6],oth:+(EF.rev[6]-EF.dom[6]-EF.jp[6]).toFixed(1),opm:+(HY.est['4Q26E'].op/HY.est['4Q26E'].rev*100).toFixed(1)};
 function linkLoad(){let S;try{S=JSON.parse(localStorage.getItem('cc_link2'))}catch(e){}return Object.assign({},LINK_DEF,S||{})}
 function linkModel(S){const kr=BT.q4.kr/100,jp=BT.q4.jp/100;const chat=S.chat*(1+S.bk*kr),jpr=S.jp*(1+S.bj*jp),dom=S.dom+chat,rev=dom+jpr+S.oth;return{kr,jp,chat,jpr,dom,rev,op:rev*S.opm/100}}
 RENDER.elink=()=>{const h=$('#p-elink'),K=EF.kpi,hy4=HY.est['4Q26E'],qm=BT.quarter_moves;
  const s9=avgM('ALL','2026-09')*30,t9=Object.fromEntries(K.turns)['2026-09'];
  h.innerHTML=`<div class="page-head"><h1>엔키AX 4Q26 추정 · 활동지수 → 매출</h1><p>3Q26 실적에서 출발해, 4Q 주간 활동지수가 3Q 평균보다 얼마나 변했는지를 2Q→3Q 백테스트로 맞춘 탄력도만큼 매출에 반영. 입력은 이 브라우저에 저장</p></div>
- <div class="card note">탄력도 근거(백테스트) · 국내 지수 2Q→3Q ${pct(qm[0].idx)} vs 탑툰챗 매출 ${pct(qm[0].co)} → ${nf(BT.beta_chat,2)} · 일본 지수 ${pct(qm[2].idx)} vs 일본 법인 매출 ${pct(qm[2].co)} → ${nf(BJ0,3)}(일본 매출 대부분이 웹툰이라 작음) · 4Q는 ${BT.q4.weeks}주 경과, 국내 ${pct(BT.q4.kr)} · 일본 ${pct(BT.q4.jp)}</div>
+ <div class="card note">탄력도 근거(백테스트) · 국내 지수 2Q→3Q ${pct(qm[0].idx)} vs 탑툰챗 매출 ${pct(qm[0].co)} → ${nf(BT.beta_chat,2)} · 일본은 지수가 세션과 상관이 없어(r=${nf(BT.validity[1].r,2)}) 기본 탄력도 0(3Q 수준 유지) · 3Q 챗을 월 10억×3=${BT.q4.chat3_alt}억으로 두면 탄력도 ${nf(BT.q4.beta_alt,2)}, 4Q 챗 ${nf(BT.q4.chat_implied_alt,1)}억 · 4Q는 ${BT.q4.weeks}주 경과, 국내 ${pct(BT.q4.kr)} · 일본 ${pct(BT.q4.jp)}</div>
  <div class="card"><h2>입력</h2><div class="fin-in">${[['bk','국내 챗 탄력도 (매출%/지수%)'],['bj','일본 탄력도'],['chat','3Q26 국내 챗 매출(억)'],['dom','국내 웹툰(비챗) 4Q(억)'],['jp','3Q26 일본 매출(억)'],['oth','기타 해외 4Q(억)'],['opm','4Q 영업이익률(%)']].map(([k,l])=>`<label>${l}<input type="number" step="any" data-k="${k}"></label>`).join('')}</div>
   <button class="dir" id="lreset">기본값으로</button></div>
  <div class="two"><div class="card"><h2>4Q26 추정 vs 한양</h2><div id="lout"></div></div><div class="card"><h2>분기 매출 구성 (억원)</h2><div class="ch-box"><canvas id="lch"></canvas></div></div></div>
@@ -569,8 +569,8 @@ RENDER.elink=()=>{const h=$('#p-elink'),K=EF.kpi,hy4=HY.est['4Q26E'],qm=BT.quart
  table($('#lchk'),[{k:'q',l:'질문'},{k:'a',l:'계산'},{k:'so',l:'읽는 법'}],[
   {q:'월간 채팅 이용량 단위',a:`원문 '천만 턴'이면 턴당 ${nf(K.chat_monthly*1e8/(t9*1e7),2)}원, '만 턴'이면 턴당 ${nf(K.chat_monthly*1e8/(t9*1e4),0)}원`,so:'티즈 턴당 40~50원과 견주면 \'만 턴\'일 가능성이 큼'},
   {q:'세션당 턴',a:`9월 세션 약 ${nf(s9)}건 · 만 턴 기준 세션당 ${nf(t9*1e4/s9,0)}턴`,so:'공개 캐릭터만 잡혀 실제 세션보다 적을 수 있음'},
-  {q:'지수와 턴이 엇갈린 달',a:`6월→9월 국내 지수 ${pct(BT.month_moves[0].idx_kr)} vs 채팅 이용량 ${pct(BT.month_moves[0].co)}`,so:'지수는 새 대화 중심이라 기존 대화가 길어지는 증가를 덜 잡음 → 추정은 하단 쪽으로 기울 수 있음'},
-  {q:'결제자 수',a:`월 10억 ÷ ARPPU 5.4만 원 ≈ ${nf(K.chat_monthly*1e8/(K.arppu.chat*1e4)/1e4,1)}만 명`,so:`방문 MAU 48만 명의 약 ${nf(K.chat_monthly*1e8/(K.arppu.chat*1e4)/480000*100,1)}%`}]);
+  {q:'지수와 턴이 엇갈린 달',a:`8월→9월 국내 지수 ${pct(BT.month_moves[1].idx_kr)} vs 채팅 이용량 ${pct(BT.month_moves[1].co)}`,so:'지수는 새 대화 중심이라 기존 대화가 길어지는 증가를 덜 잡음 → 추정은 하단 쪽으로 기울 수 있음'},
+  {q:'결제자 수',a:`월 10억 ÷ ARPPU 5.4만 원 ≈ ${nf(K.chat_monthly*1e8/(K.arppu.chat*1e4)/1e4,1)}만 명`,so:`방문 MAU ${K.mau[K.mau.length-1][1]}만 명의 약 ${nf(K.chat_monthly*1e8/(K.arppu.chat*1e4)/(K.mau[K.mau.length-1][1]*1e4)*100,1)}%`}]);
  $('#lchk').querySelectorAll('td').forEach(td=>td.style.whiteSpace='normal')};
 
 /* ---------- 요약 ---------- */
@@ -578,12 +578,11 @@ const K_SH=37071266;
 RENDER.sum=()=>{const h=$('#p-sum');const kp=DK.price,kn=kp.c.length,kpx=kp.c[kn-1],kchg=(kpx/kp.c[kn-2]-1)*100;
  const I=KF.fs.IS,KQ=KF.fs.Q,kl=KQ.length-1,KB=estModel(estLoad()).Base,L=DK.lezhin;
  const M=linkModel(linkLoad()),hy4=HY.est['4Q26E'],e27=HY.est['2027E'],qm=BT.quarter_moves;
- const best=BT.price.reduce((a,b)=>b.r!=null&&(!a||Math.abs(b.r)>Math.abs(a.r))?b:a,null);
  const kpi=(go,l,v,s)=>`<button class="kpi" data-go="${go}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></button>`;
  h.innerHTML=`<div class="page-head"><h1>캐릭터챗 트래커</h1><p>웹툰 IP 위에 AI 캐릭터챗을 붙인 두 회사 — 키다리스튜디오(티즈, 2026.10 출시)·엔키AX(탑툰챗, 2026.03 출시). 공개 웹·앱 지표를 매일 받아 매출군에 잇고, 백테스트로 지표가 실적·주가와 얼마나 맞았는지 확인. 카드를 누르면 해당 탭</p></div>
  <h2 class="sec">엔키AX (134580) · 탑툰챗</h2>
  <div class="kpis">
-  ${kpi('eprice',`주가 (${pxDate(PX.d[pxN-1])})`,nf(PXL)+'원',`<span class="${cls(PXCHG)}">${pct(PXCHG)}</span> · 시총 ${nf(CAP)}억 · POR ${nf(CAP/LTM_OP,1)}배`)}
+  ${kpi('eprice',`종가 (${pxDate(PX.d[pxN-1])})`,nf(PXL)+'원',`<span class="${cls(PXCHG)}">${pct(PXCHG)}</span> · 시총 ${nf(CAP)}억 · POR ${nf(CAP/LTM_OP,1)}배`)}
   ${kpi('chat','국내 활동지수 4Q vs 3Q',`<span class="${cls(BT.q4.kr)}">${pct(BT.q4.kr)}</span>`,`일본 ${pct(BT.q4.jp)} · 4Q ${BT.q4.weeks}주 경과 · 공개 트래커`)}
   ${kpi('elink','4Q26 매출 추정',nf(M.rev,1)+'억',`한양 ${nf(hy4.rev,1)}억 대비 <b class="${cls(M.rev-hy4.rev)}">${pct((M.rev/hy4.rev-1)*100)}</b> · 챗 ${nf(M.chat,1)}억`)}
   ${kpi('efin','3Q26 매출 / 영업이익',`${nf(EF.rev[6],1)} / ${nf(EF.op[6],1)}억`,`YoY ${pct((EF.rev[6]/EF.rev[2]-1)*100)} / ${pct((EF.op[6]/EF.op[2]-1)*100)}`)}
@@ -591,13 +590,13 @@ RENDER.sum=()=>{const h=$('#p-sum');const kp=DK.price,kn=kp.c.length,kpx=kp.c[kn
  </div>
  <h2 class="sec">키다리스튜디오 (020120) · 티즈</h2>
  <div class="kpis">
-  ${kpi('kprice',`주가 (${kp.d[kn-1].slice(4,6)}/${kp.d[kn-1].slice(6)})`,nf(kpx)+'원',`<span class="${cls(kchg)}">${pct(kchg)}</span> · 시총 ${nf(kpx*K_SH/1e8)}억`)}
+  ${kpi('kprice',`종가 (${kp.d[kn-1].slice(4,6)}/${kp.d[kn-1].slice(6)})`,nf(kpx)+'원',`<span class="${cls(kchg)}">${pct(kchg)}</span> · 시총 ${nf(kpx*K_SH/1e8)}억(발행주식)`)}
   ${kpi('teaz','티즈 하루 메시지',nf(tz.basis),`${tz.basis_label} · 누적 ${nf(tz.cum)} · 캐릭터 ${tz.chars.length}`)}
   ${kpi('kcalc','티즈 연환산 매출(상한)',`${nf(annRev(tz.basis,40),1)}~${nf(annRev(tz.basis,50),1)}억`,'턴당 40~50원, 전부 유료 가정')}
   ${kpi('kfin',`${KQ[kl]} 매출 / 영업이익`,`${nf(I['매출액'][kl])} / ${nf(I['영업이익'][kl])}억`,`YoY ${pct((I['매출액'][kl]/I['매출액'][kl-4]-1)*100)} / ${pct((I['영업이익'][kl]/I['영업이익'][kl-4]-1)*100)}`)}
   ${kpi('kest','2027E Base (자체 추정)',`${nf(KB[2027].rev)} / ${nf(KB[2027].op)}억`,`OPM ${nf(KB[2027].op/KB[2027].rev*100,1)}% · 레진 KR 조회 24h ${sg(L.kr.dv)}`)}
  </div>
- <div class="card note"><b>백테스트 한 줄</b> · 탑툰챗 국내 활동지수는 실제 세션과 r=${nf(BT.validity[0].r,2)}로 같이 움직였고, 2Q→3Q 지수 ${pct(qm[0].idx)} vs 챗 매출 ${pct(qm[0].co)}로 방향·크기가 맞았다. 반면 주가와는 어떤 시차에서도 유의한 상관이 없었다(최대 |r| ${nf(Math.abs(best.r),2)}, p ${nf(best.p,2)}, ${BT.n_weeks}주). 티즈는 수집 ${BT.kidari_n.teaz}일이라 아직 판단 불가 → <a href="#bt">백테스트</a></div>
+ <div class="card note"><b>백테스트 한 줄</b> · 매출과 맞춰 볼 수 있는 과거가 아직 짧다. 탑툰챗 국내 활동지수는 세션과 같이 움직이지만(r=${nf(BT.validity[0].r,2)}), 매출과는 2Q→3Q 한 쌍으로 탄력도를 맞춘 수준이고 회사 월간 지표(채팅 이용량·MAU)와는 어긋난 달이 있음. 레진 KR 조회는 비교 1건(방향 일치), 티즈는 공시 전 → 4Q26 실적(2027년 3월)이 첫 실전 검증 → <a href="#bt">백테스트</a></div>
  <div class="card"><h2>두 챗 나란히</h2><div id="scmp"></div></div>
  <div class="card"><h2>매출군 → 트래킹 지표</h2><div id="smap"></div></div>`;
  table($('#scmp'),[{k:'item',l:'지표'},{k:'tt',l:'탑툰챗 (엔키AX)'},{k:'tz',l:'티즈 (키다리)'}],[
@@ -618,40 +617,54 @@ RENDER.sum=()=>{const h=$('#p-sum');const kp=DK.price,kn=kp.c.length,kpx=kp.c[kn
  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go)};
 
 /* ---------- 백테스트 ---------- */
-RENDER.bt=()=>{const h=$('#p-bt'),qm=BT.quarter_moves,P=PAL();
+RENDER.bt=()=>{const h=$('#p-bt'),qm=BT.quarter_moves,P=PAL(),KD=BT.kid,TZ=BT.teaz;
  const sig=s=>s.p==null?'표본 부족':s.p<0.05?'<b class="up">유의(p<0.05)</b>':s.p<0.1?'약함(p<0.1)':'유의하지 않음';
  const cols=[{k:'label',l:'검정'},{k:'n',l:'n',n:1},{k:'r',l:'상관 r',n:1,f:v=>nf(v,2)},{k:'r2',l:'R²',n:1,f:v=>nf(v,2)},{k:'rho',l:'순위 ρ',n:1,f:v=>nf(v,2)},{k:'p',l:'p값',n:1,f:v=>v==null?'—':nf(v,3)},{k:'sig',l:'판정'}];
  const rows=a=>a.map(s=>Object.assign({},s,{sig:sig(s)}));
- h.innerHTML=`<div class="page-head"><h1>백테스트 · 트래커 숫자는 실적·주가와 얼마나 맞았나</h1><p>탑툰챗 공개 트래커의 주간 활동지수(Top50 점수 합, ${BT.weeks[0]}~${BT.weeks[1]} ${BT.n_weeks}주)와 일별 세션(8/31~)을 회사 공개 지표·분기 실적·주가와 비교. p값은 순열검정 2만 회(양측). 생성 ${esc(BT.generated)}</p></div>
+ const kq=KD.quarters,kv=KD.stats[0];
+ h.innerHTML=`<div class="page-head"><h1>백테스트 · 트래커 숫자는 매출과 얼마나 맞았나</h1><p>트래커 지표의 과거 이력을 회사 매출(공시·증권사)과 맞춰 봄. p값은 순열검정 2만 회(양측). 생성 ${esc(BT.generated)}</p></div>
  <div class="card note"><b>결론</b><ul class="def" style="margin-top:4px">
-  <li><b>지표 자체는 믿을 만함</b> — 국내 활동지수와 실제 세션 주간 합: r=${nf(BT.validity[0].r,2)}(n=${BT.validity[0].n}). 일본은 r=${nf(BT.validity[1].r,2)}로 지수가 세션을 못 따라감 → 일본은 세션을 볼 것</li>
-  <li><b>실적과는 방향이 맞음, 표본은 2분기뿐</b> — 2Q→3Q 국내 지수 ${pct(qm[0].idx)} vs 탑툰챗 매출 ${pct(qm[0].co)}(탄력도 ${nf(BT.beta_chat,2)}). 같은 기간 국내 전체 매출은 ${pct(qm[1].co)}라 웹툰까지 설명하진 못함. 월별(6·8·9월)은 지수와 채팅 이용량이 엇갈림 → 상관계수는 n=3이라 의미 없음</li>
-  <li><b>주가와는 무관</b> — 지수 변화와 주가 초과수익(KOSDAQ 대비)은 2주 앞~4주 뒤 어느 시차에서도 |r|≤${nf(Math.max(...BT.price.map(s=>Math.abs(s.r||0))),2)}, 유의한 것 없음. 지수가 오른 주의 다음 주 초과수익 평균 ${pct(BT.hit.up_mean,1)} vs 내린 주 ${pct(BT.hit.dn_mean,1)}</li>
-  <li><b>지금 적용하면</b> — 4Q 국내 지수 ${pct(BT.q4.kr)}(${BT.q4.weeks}주) × ${nf(BT.beta_chat,2)} → 4Q 챗 매출 약 ${nf(BT.q4.chat_implied,1)}억(3Q 약 ${EF.chat[6]}억)</li>
-  <li><b>키다리</b>는 티즈 일별 증분 ${BT.kidari_n.teaz}개뿐 — 첫 실적 대조는 2027년 초 4Q26 실적 이후</li></ul></div>
- <div class="two"><div class="card"><h2>① 국내 활동지수 vs 탑툰챗 매출</h2><p class="cap">선 = 주간 활동지수(국내), 막대 = 분기 챗 매출(4Q는 백테스트 추정)</p><div class="ch-box"><canvas id="bt1"></canvas></div></div>
-  <div class="card"><h2>② 전체 활동지수 vs 엔키AX 주가</h2><p class="cap">수준 상관 r=${nf(BT.level.r,2)} (p ${nf(BT.level.p,2)}) — 8월 급등은 지수와 무관한 테마 구간</p><div class="ch-box"><canvas id="bt2"></canvas></div></div></div>
- <div class="card"><h2>실적 대조 (분기 변화율)</h2><div id="btq"></div></div>
- <div class="card"><h2>회사 월간 지표 대조</h2><div id="btm"></div></div>
- <div class="card"><h2>지표 검증 · 활동지수 vs 실제 세션</h2><div id="btv"></div></div>
- <div class="card"><h2>주가 · 지수 변화 → 초과수익 (시차별)</h2><div class="seg" id="btr" style="margin-bottom:8px"></div><div id="btp"></div><div class="ch-box" style="margin-top:10px"><canvas id="bt3"></canvas></div></div>
- <div class="card"><h2>키다리 · 티즈·레진 → 주가</h2><p class="cap">수집 ${esc(BT.kidari_n.first||'')}부터 일별. 표본이 6~10개라 판정 보류</p><div id="btk"></div></div>
+  <li><b>엔키AX · 탑툰챗 — 지표 자체</b>: 국내 활동지수는 실제 세션과 주간 수준 r=${nf(BT.validity[0].r,2)}이지만 변화율로는 r=${nf(BT.validity[3].r,2)}(p ${nf(BT.validity[3].p,3)})로 약하고, 일본은 r=${nf(BT.validity[1].r,2)}로 세션을 못 따라감 → 일본 지수는 추정에 쓰지 않음</li>
+  <li><b>매출과의 관계는 '교정'이지 '검증'이 아님</b>: 탄력도 ${nf(BT.beta_chat,2)}는 2Q→3Q 한 쌍(지수 ${pct(qm[0].idx)} vs 챗 매출 ${pct(qm[0].co)})으로 만든 값이라 맞는 게 당연함. 게다가 3Q 챗 매출이 가정값 — 한양 '국내의 약 23%'면 ${EF.chat[6]}억(탄력도 ${nf(BT.beta_chat,2)}), '월 10억 수준'×3이면 ${BT.q4.chat3_alt}억(탄력도 ${nf(BT.q4.beta_alt,2)})</li>
+  <li><b>회사 월간 지표와는 어긋남</b>: 8→9월 국내 지수 ${pct(BT.month_moves[1].idx_kr)} vs 채팅 이용량 ${pct(BT.month_moves[1].co)}, 6→9월 지수 ${pct(BT.month_moves[0].idx_kr)} vs 방문 MAU ${pct(BT.month_moves[2].co)}. 활동지수는 새 대화(Top50) 중심이라 기존 이용자의 대화 증가를 덜 잡음</li>
+  <li><b>4Q에 적용하면 (참고)</b>: 4Q 국내 지수 ${pct(BT.q4.kr)}(${BT.q4.weeks}주) → 4Q 챗 매출 ${nf(BT.q4.chat_implied_alt,1)}~${nf(BT.q4.chat_implied,1)}억. 위 한계 때문에 방향(감소 쪽) 정도로만 볼 것. 국내 전체(${pct(qm[1].co)})·일본(${pct(qm[2].co)}) 매출은 웹툰이 커서 지수로 설명 안 됨</li>
+  <li><b>키다리 · 레진</b>: 조회수가 남은 레진 KR 랭킹 아카이브가 2026년 6~8월 ${KD.archive_n}회뿐(그 전 아카이브는 순위만). 구간별 하루 조회(Top100 환산)는 6~7월 ${nf(KD.intervals[0].views)} → 7~8월 ${nf(KD.intervals[1].views)}로 줄었고 같은 2Q→3Q 웹툰 매출도 ${pct(KD.moves[0]&&KD.moves[0].webtoon)} — 방향은 같지만 비교 1건이라 통계적 의미 없음. 아카이브 구간은 두 시점 모두 Top100에 있던 40여 작품만 써 살아남은 작품 쪽으로 치우침. 웹툰 매출엔 봄툰·해외도 섞여 있음</li>
+  <li><b>키다리 · 티즈</b> — 매출이 아직 공시 전(10/19 출시). 지금 7일 속도로 12/31까지 가면 4Q 메시지 약 ${nf(TZ.q4_msgs/1e4,1)}만 건 → 4Q 매출 상한 ${nf(TZ.rev_cap[0],2)}~${nf(TZ.rev_cap[1],2)}억, 회사 2027 Base ${TZ.guide27}억과 비교는 4Q26 실적(2027년 3월) 때</li></ul></div>
+ <h2 class="sec">엔키AX · 탑툰챗 활동지수 → 매출</h2>
+ <div class="two"><div class="card"><h2>국내 활동지수 vs 탑툰챗 분기 매출</h2><p class="cap">선 = 주간 활동지수(Top50 점수 합), 막대 = 분기 챗 매출(4Q는 탄력도로 추정)</p><div class="ch-box"><canvas id="bt1"></canvas></div></div>
+  <div class="card"><h2>분기 변화율 대조</h2><div id="btq"></div><p class="cap" style="margin-top:8px">4Q 경과 ${BT.q4.weeks}주: 국내 ${pct(BT.q4.kr)} · 일본 ${pct(BT.q4.jp)} · 전체 ${pct(BT.q4.all)}</p></div></div>
+ <div class="two"><div class="card"><h2>회사 월간 지표 대조</h2><div id="btm"></div></div><div class="card"><h2>지표 검증 · 활동지수 vs 실제 세션</h2><div id="btv"></div></div></div>
+ <h2 class="sec">키다리 · 레진 KR 조회 → 웹툰 매출</h2>
+ <div class="two"><div class="card"><h2>분기 하루 조회(Top100 환산) vs 웹툰 매출</h2><p class="cap">조회 = 7일 이상 떨어진 두 스냅샷에 모두 있는 작품의 하루 평균 조회 × 100. 분기 값은 구간을 날짜 비례로 나눈 것이라, 한 구간이 두 분기에 같은 값으로 들어감(분기 차이가 실제보다 작게 보임)</p><div class="ch-box"><canvas id="bt2"></canvas></div></div>
+  <div class="card"><h2>분기 표</h2><div id="btk"></div><div id="btk2" style="margin-top:10px"></div></div></div>
+ <div class="card"><h2>레진 스냅샷 구간</h2><p class="cap">archive = 인터넷 아카이브(web.archive.org) 레진 KR 랭킹 페이지, tracker = 이 트래커 수집. 2026년 6월 이전 아카이브는 순위만 있고 조회수가 없어 못 씀(2025년 9월 이전은 페이지에 데이터 자체가 없음)</p><div id="btiv"></div></div>
+ <h2 class="sec">키다리 · 티즈 4Q26 사전 추정</h2>
+ <div class="card"><div id="btt"></div><p class="cap" style="margin-top:8px">사전 추정을 지금 적어 두고 4Q26 실적이 나오면 맞았는지 대조. 기본 = 턴당 50원 × 유료 60% × 키다리 인식 44%(작가 RS 후 파트너 50:50), 상한 = 전부 유료·전액 인식</p></div>
  <div class="card"><h2>방법과 한계</h2><ul class="def">
-  <li>활동지수 = 탑툰챗 /api/ranking/weekly 의 Top50 점수 합(공개 트래커가 수집, 산식 비공개). 국내는 W20 전까지 50명 미만이라 초기 상승에 캐릭터 수 증가가 섞임</li>
-  <li>탑툰챗 분기 매출은 공시가 아님: 2Q는 DS 그림 판독(20.4억), 3Q는 한양 '국내 매출의 약 23%'로 계산(24.1억). 탄력도도 이 두 값에 기댐</li>
-  <li>주가는 주 마지막 거래일 종가, 초과수익 = log수익률 − KOSDAQ log수익률. 겹치지 않는 주간 표본, 4주 창 검정은 겹치는 창이라 참고만</li>
-  <li>순열검정은 시계열 자기상관을 무시하므로 p값이 낙관적일 수 있음 — 그런데도 주가 쪽은 유의한 결과가 없었음</li></ul></div>`;
+  <li>탑툰챗 활동지수 = 탑툰챗 주간 랭킹 Top50 점수 합(공개 트래커 수집, 산식 비공개). 국내는 W20 전까지 50명 미만</li>
+  <li>탑툰챗 분기 매출은 공시가 아님: 2Q는 DS 그림 판독(20.4억), 3Q는 한양 '국내 매출의 약 23%'로 계산(24.1억)</li>
+  <li>레진 분기 조회는 월 1회 안팎의 아카이브 스냅샷 사이 구간을 분기에 날짜 비례로 나눔. 키다리 웹툰 매출엔 봄툰·해외(미국·일본·유럽)가 함께 있어 레진 KR만으로는 일부만 보임</li>
+  <li>순열검정은 시계열 자기상관을 무시해 p값이 낙관적일 수 있음. 주가와의 상관은 이 탭에서 다루지 않음</li></ul></div>`;
  const wk=BT.weekly,lab=wk.map(x=>'W'+x.w.slice(5));
  const qOf=w=>{const n=+w.slice(5);return n<=26?'2Q26':n<=39?'3Q26':'4Q26'},chatQ={'2Q26':EF.chat[5],'3Q26':EF.chat[6],'4Q26':BT.q4.chat_implied};
  chart('bt1',{data:{labels:lab,datasets:[{type:'line',label:'국내 활동지수',data:wk.map(x=>x.kr),borderColor:P[0],pointRadius:0,yAxisID:'y'},{type:'bar',label:'탑툰챗 분기 매출(억)',data:wk.map(x=>chatQ[qOf(x.w)]),backgroundColor:wk.map(x=>qOf(x.w)=='4Q26'?P[1]+'55':P[1]+'aa'),barPercentage:1,categoryPercentage:1,yAxisID:'y1'}]},options:{scales:{x:{ticks:{maxTicksLimit:12}},y:{ticks:{callback:v=>nf(v)}},y1:{position:'right',grid:{drawOnChartArea:false},min:0}}}});
- chart('bt2',{type:'line',data:{labels:lab,datasets:[{label:'전체 활동지수',data:wk.map(x=>x.all),borderColor:P[0],pointRadius:0,yAxisID:'y'},{label:'엔키AX 주가(원)',data:wk.map(x=>x.px),borderColor:P[4],pointRadius:0,yAxisID:'y1'}]},options:{scales:{x:{ticks:{maxTicksLimit:12}},y:{ticks:{callback:v=>nf(v)}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>nf(v)}}}}});
- table($('#btq'),[{k:'item',l:'회사 숫자'},{k:'idx',l:'지수 2Q→3Q',n:1,f:v=>pct(v),cl:cls},{k:'co',l:'실적 2Q→3Q',n:1,f:v=>pct(v),cl:cls},{k:'el',l:'탄력도',n:1,f:v=>nf(v,2)},{k:'note',l:'비고'}],qm.map(x=>Object.assign({},x,{el:x.idx?x.co/x.idx:null})));
- table($('#btm'),[{k:'item',l:'기간'},{k:'idx_kr',l:'국내 지수',n:1,f:v=>pct(v),cl:cls},{k:'idx_all',l:'전체 지수',n:1,f:v=>pct(v),cl:cls},{k:'co',l:'회사 지표',n:1,f:v=>pct(v),cl:cls},{k:'co_l',l:'회사 지표 종류'}],BT.month_moves);
- $('#btm').insertAdjacentHTML('beforeend',`<div style="margin-top:8px"></div>`);table($('#btm').appendChild(document.createElement('div')),cols,rows(BT.fund_corr));
+ table($('#btq'),[{k:'item',l:'회사 숫자'},{k:'idx',l:'지수 2Q→3Q',n:1,f:v=>pct(v),cl:cls},{k:'co',l:'매출 2Q→3Q',n:1,f:v=>pct(v),cl:cls},{k:'el',l:'탄력도',n:1,f:v=>nf(v,2)},{k:'note',l:'비고'}],qm.map(x=>Object.assign({},x,{el:x.idx?x.co/x.idx:null})));
+ table($('#btm'),[{k:'item',l:'기간'},{k:'idx_kr',l:'국내 지수',n:1,f:v=>pct(v),cl:cls},{k:'idx_all',l:'전체 지수',n:1,f:v=>pct(v),cl:cls},{k:'co',l:'회사 지표',n:1,f:v=>pct(v),cl:cls},{k:'co_l',l:'종류'}],BT.month_moves);
+ table($('#btm').appendChild(document.createElement('div')),cols,rows(BT.fund_corr));
  table($('#btv'),cols,rows(BT.validity));
- const R0=['KR','JP','ALL'];segN('#btr',R0.map(r=>[r,RN[r]]),'ALL',r=>{const a=BT.price.filter(s=>s.reg==r);table($('#btp'),cols,rows(a.concat(r=='ALL'?[BT.roll]:[])));
-  chart('bt3',{type:'bar',data:{labels:a.map(s=>s.lag==0?'같은 주':s.lag>0?s.lag+'주 뒤':(-s.lag)+'주 앞'),datasets:[{label:'상관 r',data:a.map(s=>s.r),backgroundColor:a.map(s=>s.p!=null&&s.p<0.05?P[4]:P[5])}]},options:{plugins:{legend:{display:false}},scales:{y:{min:-1,max:1}}}})});
- table($('#btk'),cols,rows(BT.kidari))};
+ chart('bt2',{data:{labels:kq.map(x=>x.q),datasets:[{type:'bar',label:'웹툰 매출(억)',data:kq.map(x=>x.webtoon),backgroundColor:P[1]+'aa',yAxisID:'y1'},{type:'line',label:'레진 KR 하루 조회(Top100 환산)',data:kq.map(x=>x.views),borderColor:P[0],backgroundColor:P[0],pointRadius:4,yAxisID:'y'}]},options:{scales:{y:{ticks:{callback:v=>nf(v/1e4,1)+'만'},title:{display:true,text:'하루 조회'}},y1:{position:'right',grid:{drawOnChartArea:false},min:0,title:{display:true,text:'웹툰 매출(억)'}}}}});
+ table($('#btk'),[{k:'q',l:'분기'},{k:'views',l:'하루 조회',n:1,f:v=>v==null?'—':nf(v)},{k:'subs',l:'하루 구독',n:1,f:v=>v==null?'—':nf(v)},{k:'days',l:'커버 일수',n:1},{k:'webtoon',l:'웹툰 매출',n:1,f:v=>nf(v,1)},{k:'rev',l:'전사 매출',n:1,f:v=>nf(v,1)}],kq);
+ table($('#btk2'),[{k:'item',l:'구간'},{k:'views',l:'조회',n:1,f:v=>pct(v),cl:cls},{k:'subs',l:'구독',n:1,f:v=>pct(v),cl:cls},{k:'webtoon',l:'웹툰 매출',n:1,f:v=>pct(v),cl:cls},{k:'rev',l:'전사 매출',n:1,f:v=>pct(v),cl:cls}],KD.moves);
+ table($('#btk2').appendChild(document.createElement('div')),cols,rows(KD.stats));
+ table($('#btiv'),[{k:'a',l:'시작'},{k:'b',l:'끝'},{k:'days',l:'일수',n:1},{k:'n',l:'공통 작품',n:1},{k:'views',l:'하루 조회(환산)',n:1,f:v=>nf(v)},{k:'subs',l:'하루 구독(환산)',n:1,f:v=>nf(v)},{k:'src',l:'끝 스냅샷'}],KD.intervals,{k:'a',dir:'asc'});
+ table($('#btt'),[{k:'item',l:'항목'},{k:'v',l:'값'},{k:'how',l:'계산'}],[
+  {item:'누적 메시지',v:nf(TZ.cum),how:`${TZ.cum_at.slice(0,10)} 기준, 재집계로 줄어든 캐릭터는 증분 0`},
+  {item:'최근 7일 하루 메시지',v:nf(TZ.rate7),how:'캐릭터별 증가분 합'},
+  {item:'4Q26 메시지 (추정)',v:nf(TZ.q4_msgs),how:'누적 + 하루 속도 × 12/31까지 남은 일수'},
+  {item:'4Q26 티즈 매출 상한',v:`${nf(TZ.rev_cap[0],2)}~${nf(TZ.rev_cap[1],2)}억`,how:'× 턴당 40~50원'},
+  {item:'4Q26 티즈 매출 기본',v:`${nf(TZ.rev_base,2)}억`,how:'× 50원 × 유료 60% × 인식 44%'},
+  {item:'연환산 (지금 속도, 상한)',v:`${nf(TZ.annual_now,2)}억`,how:`회사 2027 Base ${TZ.guide27}억의 ${nf(TZ.annual_now/TZ.guide27*100,1)}%`}]);
+ h.querySelectorAll('#btq td,#btt td,#btk2 td').forEach(td=>td.style.whiteSpace='normal')};
 
 /* ---------- 정의 ---------- */
 RENDER.def=()=>{$('#p-def').innerHTML=`<div class="page-head"><h1>정의와 한계</h1><p>수집 로그 포함</p></div>
@@ -661,7 +674,7 @@ RENDER.def=()=>{$('#p-def').innerHTML=`<div class="page-head"><h1>정의와 한�
  <li><b>레진 조회</b> = 작품 누적 viewCount(Top100 안), <b>탑툰 조회</b> = 랭킹 Top100 누적 조회(만 단위 반올림). 증분은 공통 작품만, 24h 환산. 조회 ≠ 결제</li>
  <li><b>레진 JP·레진스낵</b>은 순위만 공개. 봄툰·해외 웹 API·스마트스토어는 robots 금지 → 앱 설치수로 대체. 탑툰 계열은 구글플레이에 없어 iOS 평점 수만</li>
  <li><b>재무</b>: DART 연결. 키다리 부문 영업이익 일부·엔키 국내/해외(2025)는 DS투자증권 표, 엔키 탑툰챗 매출은 DS 그림 판독·한양 비중으로 계산 — 공시치 아님</li>
- <li><b>추정</b>: 키다리 27·28은 자체 Bear/Base/Bull, 엔키 4Q26은 백테스트 탄력도 모델. 리포트 요지는 원문을 줄여 다시 씀(밸류파인더는 기사 인용)</li>
+ <li><b>추정</b>: 키다리 27·28은 자체 Bear/Base/Bull, 엔키 4Q26은 2Q→3Q 한 쌍으로 맞춘 탄력도 모델(교정값, 검증 아님). 주가는 전일 종가(09:05 수집 시 당일 장중가는 뺌). 리포트 요지는 원문을 줄여 다시 씀(밸류파인더는 기사 인용)</li>
  <li><b>수집</b>: 하루 1회(09:05 KST), 엔드포인트당 1회, 요청 간 1.5초. 투자 권유 아님</li></ul></div>
  <div class="card"><h2>수집 로그</h2><div id="lg"></div></div>`;
  table($('#lg'),[{k:'ts',l:'시각'},{k:'co',l:'회사'},{k:'src',l:'소스'},{k:'ok',l:'성공',f:v=>v?'✓':'✗'},{k:'note',l:'건수/오류'}],DK.runs.map(r=>Object.assign({co:'키다리'},r)).concat(DE.runs.map(r=>Object.assign({co:'엔키AX'},r))),{k:'ts'})};

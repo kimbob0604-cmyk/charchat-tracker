@@ -3,3 +3,6 @@ raw/
 *.log
 launchd.*
 __pycache__/
+.last_ok
+.attempts
+.lock/

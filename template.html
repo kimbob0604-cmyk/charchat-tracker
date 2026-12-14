@@ -699,6 +699,14 @@ function show(){let [g,s]=(location.hash||'#sum').slice(1).split('/');if(SUB2G[g
  if(!pages[key]){pages[key]=1;RENDER[key]()} window.scrollTo(0,0)}
 
 $('#stamp').textContent=`탑툰챗 ${T.snapshot.replace('T',' ').slice(0,16)} · 티즈 ${DK.last.replace('T',' ').slice(0,16)} · 생성 ${D.generated}`;
+/* 수집 상태 경고. 실행이 아예 없던 날은 페이지가 새로 만들어지지 않으므로 '오래됨'은 보는 쪽에서 계산(10:00 KST 기준) */
+(()=>{const H=D.health||{steps:[],sources:[],missed:[]},made=D.generated.slice(0,10);
+ const due=new Date(Date.now()+(9-10)*36e5).toISOString().slice(0,10),late=Math.round((new Date(due)-new Date(made))/864e5),m=[];
+ if(late>0)m.push(`<b class="up">자료가 ${late}일 지남</b>: 마지막 생성 ${D.generated}. 예약 실행이나 게시가 안 된 상태`);
+ if(H.steps.length)m.push(`<b class="up">마지막 실행에서 실패한 단계</b>: ${esc(H.steps.join(', '))}`);
+ if(H.sources.length)m.push(`<b class="up">마지막 수집에서 실패한 소스</b>: ${esc(H.sources.join(', '))}`);
+ if(H.missed.length)m.push(`스냅샷이 없는 날(최근 30일): ${esc(H.missed.join(', '))}. 앞뒤 날 증분은 24시간 환산값`);
+ if(m.length)$('#main').insertAdjacentHTML('beforebegin',`<div id="health" style="max-width:1240px;margin:12px auto 0;padding:0 32px"><div class="note" style="margin:0">${m.join('<br>')}</div></div>`)})();
 $('#foot').textContent='공개 웹·앱 지표 기반 추정치이며 투자 권유가 아닙니다. 자료: myteaz.io, lezhin.com·lezhin.jp·lezhinsnack.com, toptoon.com 랭킹, 탑툰챗 공개 트래커(rsm0kk.github.io/toptoonchat), Google Play, App Store, 네이버 증권, DART, 한양증권(2026.12.02), DS투자증권(2026.11.09), 밸류파인더(아시아경제 2026.08.20 인용), MiniMax 투자설명서(HKEX)';
 try{const t=localStorage.getItem('cc_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 $('#theme').onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;

@@ -26,11 +26,12 @@ if ! mkdir .lock 2>/dev/null; then
   log "stale lock (pid ${pid:-?}), taking over"
 fi
 echo $$ > .lock/pid
-trap 'rm -rf .lock' EXIT
+touch .lock   # 넘겨받은 경우에도 2시간을 다시 셈
+trap '[[ "$(cat .lock/pid 2>/dev/null)" == $$ ]] && rm -rf .lock' EXIT
 trap 'exit 130' INT TERM HUP
 
 tries=0
-read -r tday tn 2>/dev/null < .attempts && [[ $tday == $today ]] && tries=$tn
+[[ -f .attempts ]] && read -r tday tn < .attempts && [[ $tday == $today ]] && tries=$tn
 (( tries >= MAX_TRIES )) && exit 1
 echo "$today $((tries+1))" > .attempts
 log "START $today (try $((tries+1))/$MAX_TRIES)"

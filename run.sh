@@ -21,7 +21,8 @@ today=${now% *}; hm=${now#* }
 # 겹쳐 돌지 않게 잠금. 주인 프로세스가 죽었으면 넘겨받는다
 if ! mkdir .lock 2>/dev/null; then
   pid=$(cat .lock/pid 2>/dev/null)
-  [[ -n $pid ]] && kill -0 $pid 2>/dev/null && exit 0
+  # 전원이 끊겨 남은 잠금은 재부팅 뒤 pid 가 재사용될 수 있어, 2시간 넘은 것은 주인이 있어도 넘겨받는다
+  [[ -z "$(find .lock -maxdepth 0 -mmin +120)" && -n $pid ]] && kill -0 $pid 2>/dev/null && exit 0
   log "stale lock (pid ${pid:-?}), taking over"
 fi
 echo $$ > .lock/pid
@@ -72,6 +73,13 @@ done
 if ! (( $(got e.db) + $(got k.db) )); then
   log "ABORT: all sources failed"; notify "$today 수집 전부 실패"; exit 1
 fi
+# 한쪽에서 일부 소스만 실패한 경우: 게시는 하되 기록과 알림에 남긴다
+partial=""
+for s in e k; do
+  p=$(sqlite3 $s.db "select group_concat(distinct source) from runs r where substr(ts,1,10)='$today' and ok=0 and source!='topco_thumbs' and not exists (select 1 from runs o where o.source=r.source and substr(o.ts,1,10)='$today' and o.ok=1);" 2>/dev/null)
+  [[ -n $p ]] && partial="$partial $p"
+done
+[[ -n $partial ]] && log "WARN 일부 소스 실패:$partial"
 step thumbs python3 thumbs.py
 step bt python3 bt.py
 CHARCHAT_FAILED="${(j:,:)failed}" step build python3 build.py
@@ -98,4 +106,7 @@ if (( ${#failed} )); then
   log "END $today 실패: ${(j:, :)failed}"; notify "$today 실패: ${(j:, :)failed}"; exit 1
 fi
 echo $today > .last_ok
+if [[ -n $partial ]]; then
+  log "END $today OK (일부 소스 실패:$partial)"; notify "$today 일부 소스 실패:$partial"; exit 0
+fi
 log "END $today OK"
